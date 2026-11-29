@@ -29,6 +29,6 @@ function adminAttribute(string $value): string {
 <body>
 <section id="admin-root" data-csrf="<?= adminAttribute($token) ?>" data-bot="<?= adminAttribute($botUsername) ?>"
     data-auth-url="<?= adminAttribute($loginUrl) ?>"></section>
-<script type="module" src="../assets/admin-console.js?v=20261125-extera"></script>
+<script type="module" src="../assets/admin-console.js?v=20261129-flames"></script>
 </body>
 </html>

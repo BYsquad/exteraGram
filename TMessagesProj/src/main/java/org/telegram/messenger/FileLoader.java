@@ -1050,6 +1050,7 @@ public class FileLoader extends BaseController {
                 }
 
                 if (!operation.isPreloadVideoOperation()) {
+                    BygramSpyMedia.didLoad(currentAccount, parentObject, fileName, finalFile);
                     loadOperationPathsUI.remove(fileName);
                     if (delegate != null) {
                         delegate.fileDidLoaded(fileName, finalFile, parentObject, finalType);
@@ -1264,7 +1265,7 @@ public class FileLoader extends BaseController {
             return "";
         }
         if (message instanceof TLRPC.TL_messageService) {
-            if (message.action.photo != null) {
+            if (message.action != null && message.action.photo != null) {
                 ArrayList<TLRPC.PhotoSize> sizes = message.action.photo.sizes;
                 if (sizes.size() > 0) {
                     TLRPC.PhotoSize sizeFull = getClosestPhotoSizeWithSize(sizes, AndroidUtilities.getPhotoSize());
@@ -1277,6 +1278,7 @@ public class FileLoader extends BaseController {
             if (MessageObject.getMedia(message) instanceof TLRPC.TL_messageMediaDocument) {
                 return getAttachFileName(MessageObject.getMedia(message).document);
             } else if (MessageObject.getMedia(message) instanceof TLRPC.TL_messageMediaPhoto) {
+                if (MessageObject.getMedia(message).photo == null) return "";
                 ArrayList<TLRPC.PhotoSize> sizes = MessageObject.getMedia(message).photo.sizes;
                 if (sizes.size() > 0) {
                     TLRPC.PhotoSize sizeFull = getClosestPhotoSizeWithSize(sizes, AndroidUtilities.getPhotoSize(true), false, null, true);
@@ -1285,6 +1287,7 @@ public class FileLoader extends BaseController {
                     }
                 }
             } else if (MessageObject.getMedia(message) instanceof TLRPC.TL_messageMediaWebPage) {
+                if (MessageObject.getMedia(message).webpage == null) return "";
                 if (MessageObject.getMedia(message).webpage.document != null) {
                     return getAttachFileName(MessageObject.getMedia(message).webpage.document);
                 } else if (MessageObject.getMedia(message).webpage.photo != null) {
@@ -1317,6 +1320,14 @@ public class FileLoader extends BaseController {
     public File getPathToMessage(TLRPC.Message message, boolean forceCache, boolean useFileDatabaseQueue) {
         if (message == null) {
             return new File("");
+        }
+        if (message.bygramDeleted) {
+            File archived = BygramSpyMedia.find(currentAccount, message, getMessageFileName(message));
+            TLRPC.MessageMedia media = MessageObject.getMedia(message);
+            if (archived == null && media instanceof TLRPC.TL_messageMediaPhoto) {
+                archived = BygramSpyMedia.findPhoto(currentAccount, message, media.photo);
+            }
+            if (archived != null) return archived;
         }
         if (message instanceof TLRPC.TL_messageService) {
             if (message.action.photo != null) {

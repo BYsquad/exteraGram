@@ -1,0 +1,39 @@
+Widget_lv4_frozen.png
+size:512,128
+filter:Linear,Linear
+Widget_lv4_frozen/lv4_body
+bounds:138,4,93,120
+offsets:2,5,96,126
+Widget_lv4_frozen/lv4_drop1
+bounds:329,111,11,13
+offsets:2,1,15,18
+Widget_lv4_frozen/lv4_drop2
+bounds:242,18,7,14
+offsets:1,1,11,18
+Widget_lv4_frozen/lv4_drop3
+bounds:304,71,11,18
+offsets:0,0,11,21
+Widget_lv4_frozen/lv4_drop4
+bounds:258,41,9,14
+offsets:0,0,9,16
+Widget_lv4_frozen/lv4_eye
+bounds:233,69,69,55
+offsets:14,3,92,76
+Widget_lv4_frozen/lv4_ice cube
+bounds:2,2,122,134
+rotate:90
+Widget_lv4_frozen/lv4_l_eye
+bounds:317,83,6,6
+Widget_lv4_frozen/lv4_mouth
+bounds:258,57,40,10
+offsets:0,4,41,17
+Widget_lv4_frozen/lv4_r_eye
+bounds:329,103,6,6
+Widget_lv4_frozen/lv4_sweat
+bounds:233,7,7,25
+Widget_lv4_frozen/lv4f_l hand
+bounds:233,34,23,33
+offsets:6,1,32,37
+Widget_lv4_frozen/lv4f_r hand
+bounds:304,91,23,33
+offsets:3,1,32,37

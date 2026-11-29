@@ -14,6 +14,7 @@ import { Table, pixel, proportional } from '@astryxdesign/core/Table';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { adminRequest, useAdminResource } from './admin-api';
+import { TelegramIdentity } from './admin-flames';
 
 const values = form => Object.fromEntries(new FormData(form));
 
@@ -105,23 +106,22 @@ export function UsersPage({ revision }) {
   const { data, error } = useAdminResource('admin-api.php?view=users&page=' + page, revision + attempt);
   if (error) return <Banner status="error" title={error}
     endContent={<Button label="Повторить" onClick={() => setAttempt(value => value + 1)} />} />;
-  if (!data) return <Text role="status">Загрузка списка устройств…</Text>;
+  if (!data) return <Text role="status">Загрузка списка аккаунтов…</Text>;
   const columns = [
-    { key: 'model', header: 'Устройство', width: proportional(2, { minWidth: 155 }),
-      renderCell: row => <VStack gap={1}><Text weight="semibold" maxLines={1}>{row.model}</Text><Text type="supporting">{row.device}</Text></VStack> },
-    { key: 'app_version', header: 'Версия BYgram', width: pixel(140) },
-    { key: 'android_api', header: 'Android API', width: pixel(120) },
-    { key: 'first_seen_at', header: 'Первый запуск (UTC)', width: pixel(190) },
-    { key: 'last_seen_at', header: 'Последний запуск (UTC)', width: pixel(190) },
+    { key: 'telegram_id', header: 'Аккаунт Telegram', width: proportional(2, { minWidth: 155 }),
+      renderCell: row => <TelegramIdentity id={row.telegram_id} username={row.username}
+        name={[row.first_name, row.last_name].filter(Boolean).join(' ')} /> },
+    { key: 'settings_version', header: 'Версия настроек BYgram', width: pixel(190), renderCell: row => row.settings_version ?? '—' },
+    { key: 'created_at', header: 'Регистрация (UTC)', width: pixel(175) },
+    { key: 'last_seen_at', header: 'Последняя активность (UTC)', width: pixel(195) },
   ];
   return <Card padding={0}>
     <VStack padding={4} gap={1}>
-      <Heading level={2}>{Number(data.total).toLocaleString('ru-RU')} устройств</Heading>
-      <Text type="supporting">Один пользователь в счётчике соответствует одному устройству с запущенным BYgram.</Text>
+      <Heading level={2}>Аккаунты BYgram · {Number(data.total).toLocaleString('ru-RU')}</Heading>
     </VStack>
-    {data.rows.length ? <Table data={data.rows} columns={columns} idKey="device" hasHover
+    {data.rows.length ? <Table data={data.rows} columns={columns} idKey="telegram_id" hasHover
       rowCount={data.total} rowIndexStart={(data.page - 1) * data.page_size + 1} />
-      : <VStack padding={4}><Text type="supporting">Устройства пока не зарегистрированы.</Text></VStack>}
+      : <VStack padding={4}><Text type="supporting">Нет аккаунтов с включённой статистикой.</Text></VStack>}
     {data.total > data.page_size && <HStack padding={4} hAlign="between" vAlign="center" gap={2}>
       <Text type="supporting">{(data.page - 1) * data.page_size + 1}–{Math.min(data.page * data.page_size, data.total)} из {data.total}</Text>
       <HStack gap={2}>

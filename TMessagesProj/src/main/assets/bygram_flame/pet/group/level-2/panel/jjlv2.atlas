@@ -1,0 +1,114 @@
+Pet_level2_Downgrade.png
+size:2048,512
+filter:Linear,Linear
+Lv_2/Lv2_ L_eye1
+bounds:1481,387,42,52
+offsets:0,2,42,54
+Lv_2/Lv2_ L_eye2
+bounds:2,2,29,34
+rotate:90
+Lv_2/Lv2_ L_eye3
+bounds:1652,392,20,20
+offsets:5,5,30,30
+Lv_2/Lv2_ R_eye3
+bounds:1652,392,20,20
+offsets:5,5,30,30
+Lv_2/Lv2_ L_leg
+bounds:1020,402,53,100
+rotate:90
+Lv_2/Lv2_ R_eye1
+bounds:574,53,41,52
+offsets:0,1,41,53
+rotate:90
+Lv_2/Lv2_ R_eye2
+bounds:38,2,29,33
+rotate:90
+Lv_2/Lv2_ R_leg
+bounds:1122,392,53,100
+rotate:90
+Lv_2/Lv2_ body0
+bounds:2,211,274,298
+offsets:15,13,296,321
+Lv_2/Lv2_ body00
+bounds:278,211,274,298
+offsets:15,13,296,321
+Lv_2/Lv2_ body1
+bounds:554,393,266,81
+offsets:0,7,270,95
+Lv_2/Lv2_ body10
+bounds:554,232,162,159
+Lv_2/Lv2_ body11
+bounds:1525,352,64,60
+Lv_2/Lv2_ body12
+bounds:718,180,211,97
+rotate:90
+Lv_2/Lv2_ body13
+bounds:2,33,176,222
+rotate:90
+Lv_2/Lv2_ body14
+bounds:556,157,63,73
+offsets:26,21,114,116
+Lv_2/Lv2_ body15
+bounds:1591,362,59,50
+offsets:3,3,63,55
+Lv_2/Lv2_ body16
+bounds:621,163,68,67
+offsets:0,1,68,70
+Lv_2/Lv2_ body2
+bounds:226,130,277,79
+Lv_2/Lv2_ body3
+bounds:1345,441,179,68
+offsets:15,9,194,77
+Lv_2/Lv2_ body4
+bounds:226,33,212,95
+Lv_2/Lv2_ body5
+bounds:822,395,86,79
+Lv_2/Lv2_ body6
+bounds:1320,364,75,80
+rotate:90
+Lv_2/Lv2_ body7
+bounds:1927,419,90,105
+rotate:90
+Lv_2/Lv2_ body8
+bounds:1802,408,123,101
+Lv_2/Lv2_ body9
+bounds:1674,393,126,116
+Lv_2/Lv2_ eye
+bounds:1526,414,146,95
+offsets:9,9,160,109
+Lv_2/Lv2_L_eyebrow
+bounds:522,59,73,50
+offsets:8,12,84,71
+rotate:90
+Lv_2/Lv2_L_hand
+bounds:911,457,52,215
+offsets:26,0,102,215
+rotate:90
+Lv_2/Lv2_L_handa
+bounds:574,96,49,59
+offsets:1,0,51,59
+Lv_2/Lv2_L_handb
+bounds:440,34,94,80
+offsets:7,7,102,92
+rotate:90
+Lv_2/Lv2_R_eyebrow
+bounds:505,134,75,49
+offsets:2,6,77,58
+rotate:90
+Lv_2/Lv2_R_hand
+bounds:1128,447,62,215
+offsets:21,0,102,215
+rotate:90
+Lv_2/Lv2_R_handa
+bounds:625,102,49,59
+offsets:1,0,51,59
+Lv_2/Lv2_R_handb
+bounds:1224,365,94,80
+offsets:7,7,102,92
+Lv_2/Lv2_mouth1
+bounds:910,405,108,50
+Lv_2/Lv2_shadow
+bounds:554,476,355,33
+Lv_2/dian01
+bounds:1402,362,77,77
+offsets:12,12,100,100

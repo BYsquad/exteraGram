@@ -14,23 +14,28 @@ import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Table, pixel, proportional } from '@astryxdesign/core/Table';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { adminRequest, useAdminResource } from './admin-api';
 
 const statuses = {
   active: { label: 'Горит', variant: 'orange' },
   pending: { label: 'Ждёт сообщений', variant: 'neutral' },
-  lost: { label: 'Угасло', variant: 'gray' },
+  lost: { label: 'Можно восстановить', variant: 'gray' },
 };
 const statusOptions = [{ value: 'all', label: 'Все статусы' },
   ...Object.entries(statuses).map(([value, { label }]) => ({ value, label }))];
 const localDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeZone: 'UTC' });
 const formatDate = date => date ? localDate.format(new Date(date + 'T00:00:00Z')) : '—';
 
-function Participant({ name, username, id }) {
-  return <VStack gap={0.5}>
-    <Text weight="semibold" maxLines={1}>{name || (username && '@' + username) || 'Telegram ID ' + id}</Text>
-    <Text type="supporting" maxLines={1}>{name && username ? '@' + username + ' · ' : ''}{id}</Text>
-  </VStack>;
+export function TelegramIdentity({ name, username, id }) {
+  const label = name || (username && '@' + username);
+  if (!label) return <Text weight="semibold">Telegram ID {id}</Text>;
+  return <Tooltip content={'Telegram ID ' + id} hasHoverIndication={false}>
+    <VStack gap={0.5}>
+      <Text weight="semibold" maxLines={1} hasTruncateTooltip={false}>{label}</Text>
+      {name && username && <Text type="supporting" maxLines={1} hasTruncateTooltip={false}>@{username}</Text>}
+    </VStack>
+  </Tooltip>;
 }
 
 function FlameEditor({ row, today, close, saved }) {
@@ -66,7 +71,7 @@ function FlameEditor({ row, today, close, saved }) {
 
   return <Dialog isOpen onOpenChange={open => { if (!open && !busy) close(); }} purpose="form" width="min(36rem, 100%)">
     <form onSubmit={save}>
-      <Layout header={<DialogHeader title="Редактировать «Пламя»" subtitle={`${row.user_low} ↔ ${row.user_high}`} onOpenChange={busy ? undefined : close} />}
+      <Layout header={<DialogHeader title="Редактировать «Пламя»" onOpenChange={busy ? undefined : close} />}
         content={<LayoutContent><VStack gap={4}>
           {error && <Banner status="error" title={error} />}
           <FormLayout>
@@ -101,18 +106,19 @@ export function FlamesPage({ revision, notify }) {
 
   const columns = [
     { key: 'edit', header: 'Правка', width: pixel(60), align: 'center',
-      renderCell: row => <Button label="Изменить" tooltip="Редактировать серию" size="sm" variant="ghost"
+      renderCell: row => row.editable && <Button label="Изменить" tooltip="Редактировать серию" size="sm" variant="ghost"
         isIconOnly icon={<Icon icon={Pencil} />} onClick={() => setEditing(row)} /> },
     { key: 'user_low', header: 'Участник 1', width: proportional(2, { minWidth: 148 }),
-      renderCell: row => <Participant id={row.user_low} name={row.low_name} username={row.low_username} /> },
+      renderCell: row => row.group ? <TelegramIdentity id={'-' + row.user_high} name={row.group_title || "Групповой чат"} />
+        : <TelegramIdentity id={row.user_low} name={row.low_name} username={row.low_username} /> },
     { key: 'user_high', header: 'Участник 2', width: proportional(2, { minWidth: 148 }),
-      renderCell: row => <Participant id={row.user_high} name={row.high_name} username={row.high_username} /> },
+      renderCell: row => row.group ? '—' : <TelegramIdentity id={row.user_high} name={row.high_name} username={row.high_username} /> },
     { key: 'days', header: 'Дни', width: pixel(64),
-      renderCell: row => <Text weight="semibold" hasTabularNumbers>{row.days}</Text> },
+      renderCell: row => <Text weight="semibold" hasTabularNumbers>{row.days || row.lost_days}</Text> },
     { key: 'status', header: 'Статус', width: pixel(156),
       renderCell: row => <Badge {...statuses[row.status]} icon={row.status === 'active' ? <Icon icon={Flame} size="xsm" /> : undefined} /> },
     { key: 'last_date', header: 'Последний обмен', width: pixel(156),
-      renderCell: row => formatDate(row.last_date) },
+      renderCell: row => formatDate(row.days ? row.last_date : row.lost_date) },
     { key: 'remaining', header: 'Остаток', width: pixel(82),
       renderCell: row => <Text hasTabularNumbers>{row.remaining} / 3</Text> },
   ];

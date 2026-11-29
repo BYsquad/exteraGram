@@ -23,37 +23,60 @@ $month = 202611;
 $firstDay = flameApply($empty, [[99, 99]]);
 check($firstDay['days'] === 0 && $firstDay['last_day'] === 99, 'Remember the first mutual day without showing a flame');
 check(flameDays($firstDay, 101, $month)['lost_day'] === 0, 'An isolated day is not restorable');
-check(flameApply($firstDay, [[100, 100]])['days'] === 1, 'The second consecutive mutual day lights the flame at one');
+check(flameApply($firstDay, [[100, 100]])['days'] === 2, 'The flame starts at two qualifying days');
 check(flameApply($firstDay, [[101, 101]])['days'] === 0, 'Nonconsecutive days do not light the flame');
 $first = flameApply($empty, [[99, 102]]);
-check($first['days'] === 3 && $first['last_day'] === 102, 'Backfill an existing mutual streak from its second day');
+check($first['days'] === 4 && $first['last_day'] === 102, 'Backfill every qualifying day in an existing streak');
 check(flameApply($firstDay, [[99, 102]]) === $first, 'History backfill matches incremental sync');
+$short = array_replace($first, ['days' => 2, 'lost_day' => 100, 'lost_days' => 5]);
+check(flameBackfill($short, [[99, 102]]) === $first, 'History repairs an active cached streak without requiring another message');
+$long = flameBackfill($empty, [[99, 498]]);
+check($long['days'] === 400, 'History counts hundreds of consecutive qualifying days');
+check(flameBackfill($restoredState = array_replace($first, ['days' => 105]), [[99, 102]]) === $restoredState,
+    'Rescanning preserves a larger existing streak');
+
 check(flameDays($first, 103, $month)['lost_days'] === 0, 'One day to complete the exchange');
-check(flameDays($first, 104, $month)['lost_days'] === 3, 'Expire and offer recovery at the next midnight');
-check(flameDays($first, 110, $month)['lost_days'] === 3, 'Last lost streak remains recoverable');
-check(flameRestore($first, 110, $month, 102)['last_day'] === 109, 'Recovery after several missed days');
+check(flameDays($first, 104, $month)['lost_days'] === 4, 'Expire and offer recovery at the next midnight');
+check(flameDays($first, 104, $month)['burned_day'] === 0, 'No permanent loss during the recovery day');
+check(flameDays($first, 105, $month)['lost_days'] === 0, 'Recovery ends the following midnight');
+check(flameDays($first, 105, $month)['burned_day'] === 102, 'Publish the original streak day after permanent loss');
+check(flameRestore($first, 105, $month, 102) === $first, 'Expired streak cannot be restored');
 check(flameApply($first, [[101, 102]]) === $first, 'Repeated sync is idempotent');
-check(flameApply($first, [[103, 103]])['days'] === 4, 'A contiguous day extends the streak');
+check(flameApply($first, [[103, 103]])['days'] === 5, 'A contiguous day extends the streak');
 
 $restarted = flameApply($first, [[104, 104]]);
-check($restarted['days'] === 0 && $restarted['lost_days'] === 3, 'New pending streak can coexist with recovery');
-check(flameDays($restarted, 106, $month)['lost_day'] === 102, 'An expired pending day does not erase the last lost flame');
+check($restarted['days'] === 0 && $restarted['lost_days'] === 4, 'New pending streak can coexist with recovery');
+check(flameDays($restarted, 106, $month)['burned_day'] === 102, 'An expired pending day does not erase the permanent loss');
 check(flameApply($restarted, [[106, 106]])['lost_day'] === 102, 'An abandoned pending series does not overwrite the last lost flame');
-check(flameApply($restarted, [[105, 105]])['days'] === 1, 'A restarted series also starts at one on the second day');
+check(flameApply($restarted, [[105, 105]])['days'] === 2, 'A restarted series starts at two on the second day');
 $restored = flameRestore($restarted, 104, $month, 102);
-check($restored['days'] === 3 && $restored['last_day'] === 104, 'Recovery preserves the old count and today’s completed exchange');
+check($restored['days'] === 4 && $restored['last_day'] === 104, 'Recovery preserves the old count and today’s completed exchange');
 check(flameRestore($restored, 104, $month, 102) === $restored, 'Recovery retries do not spend the quota');
 $restoredBeforeExchange = flameRestore($first, 104, $month, 102);
-check($restoredBeforeExchange['days'] === 3 && $restoredBeforeExchange['last_day'] === 103, 'Recovery before exchange preserves count');
-check(flameApply($restoredBeforeExchange, [[104, 104]])['days'] === 4, 'A restored series can continue');
+check($restoredBeforeExchange['days'] === 4 && $restoredBeforeExchange['last_day'] === 104, 'Recovery activates today and preserves count before any exchange');
+check(flameApply($restoredBeforeExchange, [[104, 104]]) === $restoredBeforeExchange, 'A later exchange does not count the restored day twice');
+check(flameApply($restoredBeforeExchange, [[105, 105]])['days'] === 5, 'A restored series extends the next day');
 $limit = $restoredBeforeExchange;
 $limit['restores'] = 3;
 check(flameDays($limit, 104, $month)['remaining'] === 0, 'Shared monthly cap');
-check(flameRestore($limit, 105, $month, 103) === $limit, 'Fourth recovery denied');
-check(flameRestore($limit, 105, 202612, 103)['restores'] === 1, 'Calendar month resets quota');
+check(flameRestore($limit, 106, $month, 104) === $limit, 'Fourth recovery denied');
+check(flameRestore($limit, 106, 202612, 104)['restores'] === 1, 'Calendar month resets quota');
 $longGap = flameApply($first, [[107, 109]]);
-check(flameRestore($longGap, 110, $month, 102)['days'] === 5, 'Recovery preserves a new active streak');
+check(flameRestore($longGap, 110, $month, 102) === $longGap, 'Expired count cannot be added to a new streak');
+check(flameDays($longGap, 110, $month)['days'] === 3, 'The new streak has its own count');
+check(flameArchivedBurn($first, $longGap, 112, $month) === 102, 'Keep an earlier burn when a later loss replaces it');
+check(flameArchivedBurn($first, flameApply($first, [[103, 109]]), 112, $month) === 0,
+    'Late history proving a continuous streak does not archive a false burn');
 check(flameRanges([[100, 102], [104, 104]], 104) === [[100, 102], [104, 104]], 'Accept chronological spans');
+check(flamePetName('  Серийчик 🔥  ') === 'Серийчик 🔥', 'Trim and preserve the shared Unicode name');
+check(flamePetName(' ') === '', 'An empty name resets the pet name');
+foreach ([str_repeat('🔥', 33), "bad\nname", ['name']] as $invalidName) {
+    try {
+        flamePetName($invalidName);
+        throw new RuntimeException('Invalid pet name accepted');
+    } catch (InvalidArgumentException) {
+    }
+}
 try {
     flameRanges([[101, 105]], 104);
     throw new RuntimeException('Future spans rejected');

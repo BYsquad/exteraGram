@@ -35,13 +35,19 @@ if (!(bool) $unread->fetchColumn()) throw new RuntimeException('FAIL: new profil
 $pdo->prepare('UPDATE profile_views SET seen_at=UTC_TIMESTAMP() WHERE owner_id=? AND viewer_id=?')->execute([$owner, $viewer]);
 $unread->execute([$owner, $viewer]);
 if ((bool) $unread->fetchColumn()) throw new RuntimeException('FAIL: viewed visitor remains new');
-$pdo->prepare('UPDATE profile_views SET seen_at=NULL,visited_at=UTC_TIMESTAMP() WHERE owner_id=? AND viewer_id=?')->execute([$owner, $viewer]);
-$unread->execute([$owner, $viewer]);
-if (!(bool) $unread->fetchColumn()) throw new RuntimeException('FAIL: repeated visit is not new');
+$pdo->prepare('INSERT INTO profile_views (owner_id,viewer_id,viewer_name,visited_at)
+    VALUES (?,?,?,UTC_TIMESTAMP()+INTERVAL 1 SECOND)')->execute([$owner, $viewer, 'Viewer']);
+$history = $pdo->prepare('SELECT visited_at,seen_at FROM profile_views WHERE owner_id=? AND viewer_id=? ORDER BY id');
+$history->execute([$owner, $viewer]);
+$visits = $history->fetchAll(PDO::FETCH_ASSOC);
+if (count($visits) !== 2 || !$visits[0]['seen_at'] || $visits[1]['seen_at'] !== null
+    || $visits[0]['visited_at'] >= $visits[1]['visited_at']) {
+    throw new RuntimeException('FAIL: repeated visit did not preserve the previous visit and its read status');
+}
 $pdo->prepare('UPDATE profile_view_settings SET enabled=0 WHERE telegram_id=?')->execute([$viewer]);
 $visible->execute([$owner]);
 if ($visible->fetchColumn()) throw new RuntimeException('FAIL: disabled viewer visible');
-echo "PASS: profile views respect mutual consent\n";
+echo "PASS: profile views preserve history and respect mutual consent\n";
 
 $required = ['activity_sessions','activity_viewers','admins','api_nonces','api_rate_limits','app_settings','bank_requisites','chat_activity','device_activations','licensed_devices','orders','payment_methods','profile_view_settings','profile_views','promo_codes','referral_adjustments','referral_earnings','referral_settings','referrals','users'];
 $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);

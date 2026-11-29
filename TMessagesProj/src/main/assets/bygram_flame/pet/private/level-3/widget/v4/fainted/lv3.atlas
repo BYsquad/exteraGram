@@ -1,0 +1,55 @@
+lv3.png
+size:284,94
+filter:Linear,Linear
+scale:0.24
+arm L
+bounds:259,57,35,21
+rotate:90
+arm R
+bounds:128,30,37,20
+body B
+bounds:2,6,124,86
+offsets:1,1,125,90
+bottom 1
+bounds:128,52,129,40
+offsets:2,0,131,40
+bottom 2
+bounds:264,4,12,7
+rotate:90
+eye L
+bounds:167,28,32,22
+eye L shadow
+bounds:128,4,33,24
+offsets:0,0,34,24
+eye R
+bounds:234,34,28,16
+eye R shadow
+bounds:201,32,31,18
+eyebrow L
+bounds:198,2,17,13
+rotate:90
+eyebrow L shadow
+bounds:234,17,19,15
+eyebrow R
+bounds:234,8,19,7
+eyebrow R shadow
+bounds:201,21,21,9
+leg L 1
+bounds:269,27,10,10
+leg L 2
+bounds:213,3,16,19
+rotate:90
+leg R
+bounds:163,2,24,19
+rotate:90
+mouth
+bounds:184,3,23,12
+rotate:90
+tongue 1
+bounds:255,18,12,14
+tongue 2
+bounds:255,2,14,7
+rotate:90
+tongue shadow
+bounds:264,39,18,16
+offsets:0,0,18,17

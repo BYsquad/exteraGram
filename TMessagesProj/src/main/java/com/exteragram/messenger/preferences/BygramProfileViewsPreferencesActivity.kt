@@ -7,6 +7,8 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import org.json.JSONArray
 import org.json.JSONObject
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.BygramAccountService
@@ -28,9 +30,10 @@ import org.telegram.messenger.MessagesController
 import org.telegram.ui.ProfileActivity
 
 class BygramProfileViewsPreferencesActivity : BasePreferencesActivity() {
-    private data class Visit(val id: Long, val name: String, val username: String, val date: Int, val avatarUrl: String)
+    private data class Visit(val visitId: Long, val id: Long, val name: String, val username: String,
+                             val date: Int, val avatarUrl: String, val isNew: Boolean)
 
-    private class VisitCell(context: Context, private val account: Int, resources: Theme.ResourcesProvider?) : LinearLayout(context) {
+    private class VisitCell(context: Context, private val account: Int, private val resourcesProvider: Theme.ResourcesProvider?) : LinearLayout(context) {
         private val avatar = AvatarDrawable()
         private val photo = BackupImageView(context).apply {
             setRoundRadius(dp(20f))
@@ -38,11 +41,11 @@ class BygramProfileViewsPreferencesActivity : BasePreferencesActivity() {
         }
         private val name = TextView(context).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
-            ThemeBind.textColor(this, Theme.key_windowBackgroundWhiteBlackText, resources)
+            ThemeBind.textColor(this, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider)
         }
         private val date = TextView(context).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
-            ThemeBind.textColor(this, Theme.key_windowBackgroundWhiteGrayText2, resources)
+            ThemeBind.textColor(this, Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider)
         }
 
         init {
@@ -59,6 +62,8 @@ class BygramProfileViewsPreferencesActivity : BasePreferencesActivity() {
         }
 
         fun bind(visit: Visit) {
+            setBackgroundColor(if (visit.isNew) ColorUtils.setAlphaComponent(
+                Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider), 28) else 0)
             name.text = visit.name.ifEmpty { visit.id.toString() }
             date.visibility = if (visit.date > 0) VISIBLE else GONE
             date.text = if (visit.date > 0) LocaleController.formatDateTime(visit.date.toLong(), false) else null
@@ -92,6 +97,7 @@ class BygramProfileViewsPreferencesActivity : BasePreferencesActivity() {
     private var updating = false
     private var loading = false
     private var loadFailed = false
+    private var visible = false
 
     override fun wrapSettingsText() = true
 
@@ -99,7 +105,18 @@ class BygramProfileViewsPreferencesActivity : BasePreferencesActivity() {
 
     override fun onResume() {
         super.onResume()
+        visible = true
         loadVisits()
+    }
+
+    override fun onPause() {
+        visible = false
+        val seen = visits.filter { it.isNew && it.visitId > 0 }.map { it.visitId }
+        if (seen.isNotEmpty()) {
+            val request = JSONObject().put("action", "profile_views_seen").put("visit_ids", JSONArray(seen))
+            BygramAccountService.profileViewsRequest(currentAccount, request) { _, _ -> }
+        }
+        super.onPause()
     }
 
     private fun loadVisits() {
@@ -107,9 +124,10 @@ class BygramProfileViewsPreferencesActivity : BasePreferencesActivity() {
         loading = true
         loadFailed = false
         if (parentLayout != null) refreshPreferenceItems()
-        BygramAccountService.profileViewsRequest(currentAccount, JSONObject().put("action", "profile_views_list")) { response, _ ->
+        val request = JSONObject().put("action", "profile_views_list").put("defer_seen", true)
+        BygramAccountService.profileViewsRequest(currentAccount, request) { response, _ ->
             loading = false
-            if (parentLayout == null) return@profileViewsRequest
+            if (!visible || parentLayout == null) return@profileViewsRequest
             if (response?.optBoolean("ok") != true) {
                 visits = emptyList()
                 loadFailed = true
@@ -119,8 +137,9 @@ class BygramProfileViewsPreferencesActivity : BasePreferencesActivity() {
             val data = response.optJSONArray("views")
             visits = (0 until (data?.length() ?: 0)).mapNotNull { index ->
                 data?.optJSONObject(index)?.let {
-                    Visit(it.optLong("viewer_id"), it.optString("viewer_name"), it.optString("viewer_username"),
-                        it.optInt("visited_at"), it.optString("avatar_url"))
+                    Visit(it.optLong("visit_id"), it.optLong("viewer_id"), it.optString("viewer_name"),
+                        it.optString("viewer_username"), it.optInt("visited_at"), it.optString("avatar_url"),
+                        it.optInt("is_new") == 1)
                 }
             }
             refreshPreferenceItems()

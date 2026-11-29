@@ -1,0 +1,74 @@
+Lv.4_frozen.png
+size:1304,324
+filter:Linear,Linear
+body base
+bounds:380,50,214,272
+offsets:1,1,216,274
+brow L
+bounds:1175,2,73,53
+offsets:1,1,75,55
+brow R
+bounds:1244,57,84,58
+offsets:1,1,86,60
+rotate:90
+cheek
+bounds:924,13,163,90
+offsets:1,1,165,92
+eye L
+bounds:457,5,43,54
+offsets:1,1,45,56
+rotate:90
+eye R
+bounds:457,5,43,54
+offsets:1,1,45,56
+rotate:90
+eye white
+bounds:1079,216,156,106
+offsets:1,1,158,108
+hair 1
+bounds:1149,134,80,79
+offsets:1,2,82,82
+rotate:90
+hair 2
+bounds:1230,143,69,71
+offsets:1,1,72,73
+hair 3
+bounds:932,206,116,145
+offsets:1,2,119,148
+rotate:90
+hair 4
+bounds:1237,255,60,67
+offsets:2,2,63,71
+hair 5
+bounds:1047,122,100,82
+offsets:1,1,102,85
+hair 6
+bounds:1175,57,75,67
+offsets:1,2,77,70
+rotate:90
+hair F
+bounds:810,105,235,98
+offsets:2,1,239,106
+hair bottom
+bounds:596,81,212,122
+offsets:1,10,214,134
+hair front
+bounds:1089,28,92,84
+offsets:1,1,94,86
+rotate:90
+mouth
+bounds:380,3,75,45
+offsets:1,1,77,47
+shadow
+bounds:596,23,326,56
+offsets:13,10,352,80
+tong
+bounds:2,11,311,376
+offsets:0,1,311,378
+rotate:90
+tong 1
+bounds:596,205,334,117
+tong 2
+bounds:513,13,35,55
+offsets:0,1,35,56
+rotate:90

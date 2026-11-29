@@ -1,0 +1,49 @@
+Widget_lv2.png
+size:256,128
+filter:Linear,Linear
+Widget_lv2/lv2_idle/Widget_lv2_ body
+bounds:2,26,100,128
+offsets:5,5,111,137
+rotate:90
+Widget_lv2/lv2_idle/Widget_lv2_ hand_l
+bounds:2,7,17,54
+rotate:90
+Widget_lv2/lv2_idle/Widget_lv2_ hand_r
+bounds:132,34,17,54
+Widget_lv2/lv2_idle/Widget_lv2_ leg_l
+bounds:151,63,25,25
+offsets:1,1,27,27
+Widget_lv2/lv2_idle/Widget_lv2_ leg_r
+bounds:176,36,23,24
+offsets:1,1,25,26
+Widget_lv2/lv2_idle/Widget_lv2_eye
+bounds:132,90,62,36
+offsets:5,7,72,49
+Widget_lv2/lv2_idle/Widget_lv2_eye1_l
+bounds:151,35,23,26
+offsets:1,3,27,30
+Widget_lv2/lv2_idle/Widget_lv2_eye1_r
+bounds:178,62,23,26
+offsets:3,3,28,32
+Widget_lv2/lv2_idle/Widget_lv2_eye2_l
+bounds:58,2,7,7
+offsets:0,1,7,8
+Widget_lv2/lv2_idle/Widget_lv2_eye2_r
+bounds:67,2,7,7
+offsets:0,1,7,8
+Widget_lv2/lv2_idle/Widget_lv2_eyebrow_l
+bounds:83,9,19,15
+offsets:1,0,21,16
+Widget_lv2/lv2_idle/Widget_lv2_eyebrow_r
+bounds:104,12,19,12
+offsets:1,2,21,16
+Widget_lv2/lv2_idle/Widget_lv2_mouth1
+bounds:196,101,42,25
+offsets:1,5,45,35
+Widget_lv2/lv2_idle/Widget_lv2_mouth2
+bounds:240,105,21,13
+offsets:1,2,23,16
+rotate:90
+Widget_lv2/lv2_idle/Widget_lv2_mouth3
+bounds:58,11,23,13
+offsets:1,2,25,16

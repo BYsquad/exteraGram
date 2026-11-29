@@ -2,7 +2,10 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.content.Context;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
 
 import com.exteragram.messenger.preferences.BasePreferencesActivity;
@@ -15,15 +18,61 @@ import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.DialogCell;
+import org.telegram.ui.Components.AvatarDrawable;
+import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.Components.UniversalRecyclerView;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 
 public final class BygramPeerPickerActivity extends BasePreferencesActivity {
-    private final String title;
+    private static final class PickerCellFactory extends UItem.UItemFactory<DialogCell> {
+        @Override public DialogCell createView(Context context, RecyclerListView listView, int account,
+                                               int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            return new DialogCell(null, context, false, false, account, resourcesProvider) {
+                @Override public boolean onTouchEvent(MotionEvent event) {
+                    return false;
+                }
+
+                @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(info);
+                    info.setClassName("android.widget.CheckBox");
+                    info.setCheckable(true);
+                    info.setChecked(checkBox != null && checkBox.isChecked());
+                    info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK);
+                }
+            };
+        }
+
+        @Override public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter,
+                                       UniversalRecyclerView listView) {
+            DialogCell cell = (DialogCell) view;
+            cell.useSeparator = divider;
+            String fallbackName = item.object instanceof TLRPC.User user && user.id == 0 ? user.first_name : null;
+            cell.setTitleOverride(fallbackName);
+            cell.setDialog(item.dialogId, null, 0, false, false);
+            if (fallbackName != null) {
+                AvatarDrawable avatar = new AvatarDrawable();
+                avatar.setInfo(item.dialogId, fallbackName, null);
+                cell.avatarImage.setImageBitmap(avatar);
+            }
+            cell.setDialogSelected(item.checked);
+            cell.setChecked(item.checked, false);
+        }
+
+        @Override public boolean contentsEquals(UItem oldItem, UItem newItem) {
+            return super.contentsEquals(oldItem, newItem) && oldItem.checked == newItem.checked;
+        }
+    }
+
+    static { UItem.UItemFactory.setup(new PickerCellFactory()); }
+
+    private final String customTitle;
     private final boolean multiple;
     private final Utilities.Callback<ArrayList<Long>> onSelected;
     private final ArrayList<Long> ids = new ArrayList<>();
@@ -33,8 +82,12 @@ public final class BygramPeerPickerActivity extends BasePreferencesActivity {
     private boolean allowEmpty;
     private String query = "";
 
-    public BygramPeerPickerActivity(String title, boolean multiple, Utilities.Callback<ArrayList<Long>> onSelected) {
-        this.title = title;
+    public BygramPeerPickerActivity(boolean multiple, Utilities.Callback<ArrayList<Long>> onSelected) {
+        this(null, multiple, onSelected);
+    }
+
+    public BygramPeerPickerActivity(String customTitle, boolean multiple, Utilities.Callback<ArrayList<Long>> onSelected) {
+        this.customTitle = customTitle;
         this.multiple = multiple;
         this.onSelected = onSelected;
     }
@@ -51,12 +104,22 @@ public final class BygramPeerPickerActivity extends BasePreferencesActivity {
         allowEmpty = true;
     }
 
-    @Override public String getTitle() { return title; }
+    @Override public String getTitle() {
+        return customTitle == null ? getString(R.string.BygramSelectChats) : customTitle;
+    }
 
     @Override protected void populateActionBarMenu(ActionBarMenu menu) {
-        ActionBarMenuItem search = menu.addItem(2, R.drawable.msg_search).setIsSearchField(true)
+        ActionBarMenuItem search = menu.addItem(2, R.drawable.msg_search).setIsSearchField(true);
+        ActionBarMenuItem done = menu.addItem(1, R.drawable.ic_ab_done);
+        done.setContentDescription(getString(R.string.Done));
+        search
                 .setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+                    @Override public void onSearchExpand() {
+                        done.setVisibility(View.GONE);
+                    }
+
                     @Override public void onSearchCollapse() {
+                        done.setVisibility(View.VISIBLE);
                         query = "";
                         refreshPreferenceItems();
                     }
@@ -68,7 +131,6 @@ public final class BygramPeerPickerActivity extends BasePreferencesActivity {
                 });
         search.setSearchFieldHint(getString(R.string.Search));
         search.setContentDescription(getString(R.string.Search));
-        menu.addItem(1, R.drawable.ic_ab_done).setContentDescription(getString(R.string.Done));
     }
 
     @Override protected void onActionBarItemClick(int id) {
@@ -90,9 +152,12 @@ public final class BygramPeerPickerActivity extends BasePreferencesActivity {
     @Override protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         for (int i = 0; i < peers.size(); i++) {
             TLObject peer = peers.get(i);
-            if (matchesSearch(peer)) {
-                items.add(UItem.asUserCheckbox(i + 1, peer).setChecked(selected.contains(ids.get(i))));
-            }
+            if (!matchesSearch(peer)) continue;
+            long dialogId = ids.get(i);
+            UItem item = UItem.ofFactory(PickerCellFactory.class).setId(i + 1);
+            item.dialogId = dialogId;
+            item.object = peer;
+            items.add(item.setChecked(selected.contains(dialogId)));
         }
     }
 

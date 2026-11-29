@@ -1,0 +1,1680 @@
+{
+  "streak_badge_text": [
+    {
+      "days": 3,
+      "normal": {
+        "active": "#FF6613",
+        "gray": "#56000000"
+      },
+      "dark": {
+        "active": "#FF8846",
+        "gray": "#99FFFFFF"
+      }
+    },
+    {
+      "days": 10,
+      "normal": {
+        "active": "#FF480F",
+        "gray": "#56000000"
+      },
+      "dark": {
+        "active": "#FF7246",
+        "gray": "#99FFFFFF"
+      }
+    },
+    {
+      "days": 30,
+      "normal": {
+        "active": "#FF3054",
+        "gray": "#56000000"
+      },
+      "dark": {
+        "active": "#FF5A77",
+        "gray": "#99FFFFFF"
+      }
+    },
+    {
+      "days": 100,
+      "normal": {
+        "active": "#FD21F6",
+        "gray": "#56000000"
+      },
+      "dark": {
+        "active": "#FF58F9",
+        "gray": "#99FFFFFF"
+      }
+    },
+    {
+      "days": 200,
+      "normal": {
+        "active": "#A656FF",
+        "gray": "#56000000"
+      },
+      "dark": {
+        "active": "#BA7CFF",
+        "gray": "#99FFFFFF"
+      }
+    }
+  ],
+  "lynx_color_tokens": {
+    "--tux-v2-color-social-streak-01-1": [
+      "rgb(247,240,212)"
+    ],
+    "--tux-v2-color-social-streak-01-2": [
+      "rgb(255,211,56)"
+    ],
+    "--tux-v2-color-social-streak-01-3": [
+      "rgb(186,148,7)"
+    ],
+    "--tux-v2-color-social-streak-02-1": [
+      "rgb(247,226,212)"
+    ],
+    "--tux-v2-color-social-streak-02-2": [
+      "rgb(255,140,56)"
+    ],
+    "--tux-v2-color-social-streak-02-3": [
+      "rgb(255,94,59)"
+    ],
+    "--tux-v2-color-social-streak-03-1": [
+      "rgb(255,209,217)"
+    ],
+    "--tux-v2-color-social-streak-03-2": [
+      "rgb(255,98,136)"
+    ],
+    "--tux-v2-color-social-streak-03-3": [
+      "rgb(213,15,50)"
+    ],
+    "--tux-v2-color-social-streak-04-1": [
+      "rgb(253,203,236)"
+    ],
+    "--tux-v2-color-social-streak-04-2": [
+      "rgb(242,98,193)"
+    ],
+    "--tux-v2-color-social-streak-04-3": [
+      "rgb(217,33,143)"
+    ],
+    "--tux-v2-color-social-streak-05-1": [
+      "rgb(234,202,242)"
+    ],
+    "--tux-v2-color-social-streak-05-2": [
+      "rgb(229,88,241)"
+    ],
+    "--tux-v2-color-social-streak-05-3": [
+      "rgb(175,16,250)"
+    ],
+    "--tux-v2-color-social-text-streak": [
+      "rgb(255,102,18)",
+      "rgb(255,102,19)"
+    ]
+  },
+  "pet_bot_bubble_colors": {
+    "roaster": "#723BF8",
+    "sweetheart": "#FF3099",
+    "softie": "#479400",
+    "icebreaker": "#2D7EFC"
+  },
+  "spine_color_keys": [
+    {
+      "skeleton": "streak-pet/group/common/widget/dormant/dormant.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#8217FFFF",
+        "#ABE323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/panel/bdlv1.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/panel/jjlv1.txt",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#000AFFFF",
+        "#ABE323FF",
+        "#FF0000FF",
+        "#FF0012FF",
+        "#FF00E1FF",
+        "#FF3F00FF",
+        "#FF9804FF",
+        "#FFFFFF00",
+        "#FFFFFF7A",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/panel/lv1.txt",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#000AFFFF",
+        "#ABE323FF",
+        "#FF0000FF",
+        "#FF0012FF",
+        "#FF00E1FF",
+        "#FF3F00FF",
+        "#FF9804FF",
+        "#FFFFFF00",
+        "#FFFFFF7A",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/panel/v1/frozen/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/panel/v1/normal/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/panel/v1/normal_downgraded/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/widget/frozen/lv1.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF01",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/widget/normal/lv1.txt",
+      "slot_and_attachment_rgba": [],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/widget/v1/fainted/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#1000FFFF",
+        "#1700FFFF",
+        "#2023E9FF",
+        "#2F23E3FF",
+        "#ABE323FF",
+        "#FFFFFFA2"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/widget/v1/frozen/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-1/widget/v1/normal/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/panel/bdlv2.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/panel/jjlv2.txt",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#000EFFFF",
+        "#A500FFFF",
+        "#F000FFFF",
+        "#FF0000FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/panel/lv2.txt",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#000EFFFF",
+        "#A500FFFF",
+        "#ABE323FF",
+        "#F000FFFF",
+        "#FF0000FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/panel/v1/frozen/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/panel/v1/normal/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#005CFFFF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#EF0808FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/panel/v1/normal_downgraded/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/widget/frozen/lv2.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/widget/normal/lv2.txt",
+      "slot_and_attachment_rgba": [],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/widget/v1/fainted/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#1000FFFF",
+        "#ABE323FF",
+        "#FFFFFFCC",
+        "#FFFFFFE6"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/widget/v1/frozen/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-2/widget/v1/normal/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/panel/bdlv3.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/panel/jjlv3.txt",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#0011FFFF",
+        "#A500FEFF",
+        "#C700FFFF",
+        "#FF0000FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/panel/lv3.txt",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#0011FFFF",
+        "#A500FEFF",
+        "#ABE323FF",
+        "#C700FFFF",
+        "#FF0000FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/panel/v1/frozen/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/panel/v1/normal/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/panel/v1/normal_downgraded/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/widget/frozen/lv3.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/widget/normal/lv3.txt",
+      "slot_and_attachment_rgba": [],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/widget/v1/fainted/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#1000FFFF",
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/widget/v1/frozen/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-3/widget/v1/normal/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/panel/bdlv4.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/panel/jjlv4.txt",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF",
+        "#FF0000FF",
+        "#FF0097FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/panel/lv4.txt",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF",
+        "#FF0000FF",
+        "#FF0097FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/panel/v1/frozen/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/panel/v1/normal/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/panel/v1/normal_downgraded/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/widget/frozen/lv4.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF80",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/widget/normal/lv4.txt",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/widget/v1/fainted/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#1000FFFF",
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/widget/v1/frozen/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-4/widget/v1/normal/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/panel/bdlv5.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/panel/jjlv5.txt",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF",
+        "#FFFFFF00"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/panel/lv5.txt",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF",
+        "#FFFFFF00"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/panel/v1/frozen/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/panel/v1/normal/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/panel/v1/normal_downgraded/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/widget/frozen/lv5.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF80",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/widget/normal/lv5.txt",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/widget/v1/fainted/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#1000FFFF",
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/widget/v1/frozen/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/group/level-5/widget/v1/normal/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#D8E323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/common/widget/dormant/dormant.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/panel/v2/frozen/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/panel/v2/normal/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#3200FDFF",
+        "#FF0000FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/panel/v2/normal_downgraded/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#3200FDFF",
+        "#FF0000FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/panel/v4/frozen/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/panel/v4/normal/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#030303FF",
+        "#FF0000FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/panel/v4/normal_downgraded/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#030303FF",
+        "#FF0000FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/widget/frozen/lv1.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF80",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/widget/normal/lv1.txt",
+      "slot_and_attachment_rgba": [],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/widget/v4/fainted/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF",
+        "#F7FF00FF",
+        "#FF0000FF",
+        "#FF0097FF",
+        "#FFF900FF",
+        "#FFFFFFE1",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/widget/v4/frozen/lv1.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF80",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-1/widget/v4/normal/lv1.json",
+      "slot_and_attachment_rgba": [],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/panel/v2/frozen/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/panel/v2/normal/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#0025FFFF",
+        "#ABE323FF",
+        "#FF0000FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/panel/v2/normal_downgraded/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#0025FFFF",
+        "#ABE323FF",
+        "#FF0000FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/panel/v4/frozen/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/panel/v4/normal/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/panel/v4/normal_downgraded/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/widget/frozen/lv2.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF80",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/widget/normal/lv2.txt",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/widget/v4/fainted/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF",
+        "#F7FF00FF",
+        "#FF0000FF",
+        "#FF0097FF",
+        "#FFF900FF",
+        "#FFFFFFE1",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/widget/v4/frozen/lv2.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF80",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-2/widget/v4/normal/lv2.json",
+      "slot_and_attachment_rgba": [],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/panel/v2/frozen/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/panel/v2/normal/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#020202FF",
+        "#ABE323FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/panel/v2/normal_downgraded/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#020202FF",
+        "#FFFFFF00"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/panel/v4/frozen/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF98",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/panel/v4/normal/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#FF0000FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/panel/v4/normal_downgraded/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#FF0000FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/widget/frozen/lv3.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF80",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/widget/normal/lv3.txt",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/widget/v4/fainted/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF",
+        "#F7FF00FF",
+        "#FF0000FF",
+        "#FF0097FF",
+        "#FFF900FF",
+        "#FFFFFFE1",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/widget/v4/frozen/lv3.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF80",
+        "#FFFFFFBA",
+        "#FFFFFFC3",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-3/widget/v4/normal/lv3.json",
+      "slot_and_attachment_rgba": [],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/panel/v2/frozen/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/panel/v2/normal/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#050505FF",
+        "#080808FF",
+        "#ABE323FF",
+        "#FF0000FF",
+        "#FF0097FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/panel/v2/normal_downgraded/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#050505FF",
+        "#080808FF",
+        "#ABE323FF",
+        "#FF0000FF",
+        "#FF0097FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/panel/v4/frozen/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/panel/v4/normal/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/panel/v4/normal_downgraded/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#FF3F00FF",
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/widget/frozen/lv4.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF80",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/widget/normal/lv4.txt",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/widget/v4/fainted/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF",
+        "#F7FF00FF",
+        "#FF0000FF",
+        "#FF0097FF",
+        "#FFF900FF",
+        "#FFFFFFE1",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/widget/v4/frozen/lv4.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF73",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-4/widget/v4/normal/lv4.json",
+      "slot_and_attachment_rgba": [],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/panel/v3/frozen/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/panel/v3/normal/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#050505FF",
+        "#ABE323FF",
+        "#FFFFFF00"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/panel/v3/normal_downgraded/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#050505FF",
+        "#ABE323FF",
+        "#FFFFFF00"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/panel/v4/frozen/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/panel/v4/normal/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#ABE323FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/panel/v4/normal_downgraded/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#000000FF",
+        "#FF3F00FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/widget/frozen/lv5.txt",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFF80",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/widget/normal/lv5.txt",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/widget/v4/fainted/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#ABE323FF",
+        "#F7FF00FF",
+        "#FF0000FF",
+        "#FF0097FF",
+        "#FFF900FF",
+        "#FFFFFFE1",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/widget/v4/frozen/lv5.json",
+      "slot_and_attachment_rgba": [
+        "#FFFFFF00",
+        "#FFFFFFFF"
+      ],
+      "slot_dark_rgb": []
+    },
+    {
+      "skeleton": "streak-pet/private/level-5/widget/v4/normal/lv5.json",
+      "slot_and_attachment_rgba": [],
+      "slot_dark_rgb": []
+    }
+  ],
+  "dominant_png_colors": {
+    "apk/icons/icon_bitmap_streak_light_level_1.png": [
+      {
+        "hex": "#FECB1E",
+        "coverage_percent": 14.9
+      },
+      {
+        "hex": "#FEAC15",
+        "coverage_percent": 12.9
+      },
+      {
+        "hex": "#FF7C0E",
+        "coverage_percent": 12.8
+      },
+      {
+        "hex": "#FF9611",
+        "coverage_percent": 12.8
+      },
+      {
+        "hex": "#FFA113",
+        "coverage_percent": 12.7
+      },
+      {
+        "hex": "#FEBB18",
+        "coverage_percent": 12.1
+      },
+      {
+        "hex": "#FF880E",
+        "coverage_percent": 11.0
+      },
+      {
+        "hex": "#FFE13D",
+        "coverage_percent": 10.7
+      }
+    ],
+    "apk/icons/icon_bitmap_streak_gray_level_1.png": [],
+    "streak-pet/private/level-1/placeholder/panel/v4/normal.png": [
+      {
+        "hex": "#FED05A",
+        "coverage_percent": 16.5
+      },
+      {
+        "hex": "#FEB10F",
+        "coverage_percent": 15.0
+      },
+      {
+        "hex": "#FED323",
+        "coverage_percent": 14.3
+      },
+      {
+        "hex": "#FB9D0A",
+        "coverage_percent": 13.9
+      },
+      {
+        "hex": "#FEB929",
+        "coverage_percent": 12.8
+      },
+      {
+        "hex": "#FFF0C0",
+        "coverage_percent": 10.3
+      },
+      {
+        "hex": "#862A08",
+        "coverage_percent": 9.7
+      },
+      {
+        "hex": "#FEE242",
+        "coverage_percent": 7.4
+      }
+    ],
+    "streak-pet/group/level-1/placeholder/panel/v1/normal.png": [
+      {
+        "hex": "#FFC138",
+        "coverage_percent": 22.2
+      },
+      {
+        "hex": "#FEF7E4",
+        "coverage_percent": 15.6
+      },
+      {
+        "hex": "#AFBE41",
+        "coverage_percent": 13.0
+      },
+      {
+        "hex": "#FFD652",
+        "coverage_percent": 12.4
+      },
+      {
+        "hex": "#857318",
+        "coverage_percent": 12.2
+      },
+      {
+        "hex": "#FCEB85",
+        "coverage_percent": 10.3
+      },
+      {
+        "hex": "#DAD862",
+        "coverage_percent": 10.3
+      },
+      {
+        "hex": "#B6A92E",
+        "coverage_percent": 3.9
+      }
+    ],
+    "apk/icons/icon_bitmap_streak_light_level_2.png": [
+      {
+        "hex": "#FF9614",
+        "coverage_percent": 16.5
+      },
+      {
+        "hex": "#FFD251",
+        "coverage_percent": 15.1
+      },
+      {
+        "hex": "#FFBB27",
+        "coverage_percent": 14.5
+      },
+      {
+        "hex": "#FF8510",
+        "coverage_percent": 13.2
+      },
+      {
+        "hex": "#FF5D0B",
+        "coverage_percent": 12.7
+      },
+      {
+        "hex": "#FF720E",
+        "coverage_percent": 12.7
+      },
+      {
+        "hex": "#FF3E07",
+        "coverage_percent": 11.0
+      },
+      {
+        "hex": "#FFAA29",
+        "coverage_percent": 4.3
+      }
+    ],
+    "apk/icons/icon_bitmap_streak_gray_level_2.png": [],
+    "streak-pet/private/level-2/placeholder/panel/v4/normal.png": [
+      {
+        "hex": "#FDB01E",
+        "coverage_percent": 21.2
+      },
+      {
+        "hex": "#FA7411",
+        "coverage_percent": 16.1
+      },
+      {
+        "hex": "#F3510D",
+        "coverage_percent": 13.4
+      },
+      {
+        "hex": "#F56512",
+        "coverage_percent": 11.8
+      },
+      {
+        "hex": "#FC9819",
+        "coverage_percent": 11.4
+      },
+      {
+        "hex": "#811C09",
+        "coverage_percent": 11.0
+      },
+      {
+        "hex": "#FDD482",
+        "coverage_percent": 8.8
+      },
+      {
+        "hex": "#F88B23",
+        "coverage_percent": 6.4
+      }
+    ],
+    "streak-pet/group/level-2/placeholder/panel/v1/normal.png": [
+      {
+        "hex": "#FFC93E",
+        "coverage_percent": 26.0
+      },
+      {
+        "hex": "#FCF5E6",
+        "coverage_percent": 16.1
+      },
+      {
+        "hex": "#FCF0D7",
+        "coverage_percent": 14.5
+      },
+      {
+        "hex": "#FBEBC4",
+        "coverage_percent": 12.5
+      },
+      {
+        "hex": "#AE7D1F",
+        "coverage_percent": 9.9
+      },
+      {
+        "hex": "#FADF8F",
+        "coverage_percent": 8.3
+      },
+      {
+        "hex": "#CEAF39",
+        "coverage_percent": 7.9
+      },
+      {
+        "hex": "#D7C861",
+        "coverage_percent": 4.8
+      }
+    ],
+    "apk/icons/icon_bitmap_streak_light_level_3.png": [
+      {
+        "hex": "#FF4A41",
+        "coverage_percent": 21.7
+      },
+      {
+        "hex": "#FFB08E",
+        "coverage_percent": 14.1
+      },
+      {
+        "hex": "#FF5D3E",
+        "coverage_percent": 14.1
+      },
+      {
+        "hex": "#FF713D",
+        "coverage_percent": 12.5
+      },
+      {
+        "hex": "#FF8B46",
+        "coverage_percent": 10.4
+      },
+      {
+        "hex": "#FF437B",
+        "coverage_percent": 10.3
+      },
+      {
+        "hex": "#FF4258",
+        "coverage_percent": 9.0
+      },
+      {
+        "hex": "#FF3F59",
+        "coverage_percent": 7.8
+      }
+    ],
+    "apk/icons/icon_bitmap_streak_gray_level_3.png": [],
+    "streak-pet/private/level-3/placeholder/panel/v4/normal.png": [
+      {
+        "hex": "#BC39DE",
+        "coverage_percent": 19.9
+      },
+      {
+        "hex": "#E660DD",
+        "coverage_percent": 19.3
+      },
+      {
+        "hex": "#CD4DE2",
+        "coverage_percent": 16.2
+      },
+      {
+        "hex": "#D134AF",
+        "coverage_percent": 15.1
+      },
+      {
+        "hex": "#E450D1",
+        "coverage_percent": 11.2
+      },
+      {
+        "hex": "#D241D5",
+        "coverage_percent": 7.1
+      },
+      {
+        "hex": "#EC8BE8",
+        "coverage_percent": 6.1
+      },
+      {
+        "hex": "#8C2BBF",
+        "coverage_percent": 5.2
+      }
+    ],
+    "streak-pet/group/level-3/placeholder/panel/v1/normal.png": [
+      {
+        "hex": "#FBEEDA",
+        "coverage_percent": 15.9
+      },
+      {
+        "hex": "#FABB53",
+        "coverage_percent": 15.7
+      },
+      {
+        "hex": "#FADDAC",
+        "coverage_percent": 14.3
+      },
+      {
+        "hex": "#FAF1E2",
+        "coverage_percent": 13.0
+      },
+      {
+        "hex": "#FBE8C6",
+        "coverage_percent": 12.2
+      },
+      {
+        "hex": "#F8F7EE",
+        "coverage_percent": 12.2
+      },
+      {
+        "hex": "#E27F22",
+        "coverage_percent": 9.3
+      },
+      {
+        "hex": "#FACC74",
+        "coverage_percent": 7.3
+      }
+    ],
+    "apk/icons/icon_bitmap_streak_light_level_4.png": [
+      {
+        "hex": "#FF71AE",
+        "coverage_percent": 14.5
+      },
+      {
+        "hex": "#F943D1",
+        "coverage_percent": 13.3
+      },
+      {
+        "hex": "#FB50C6",
+        "coverage_percent": 13.2
+      },
+      {
+        "hex": "#FF9DD6",
+        "coverage_percent": 13.1
+      },
+      {
+        "hex": "#F736D9",
+        "coverage_percent": 12.3
+      },
+      {
+        "hex": "#F629DE",
+        "coverage_percent": 12.1
+      },
+      {
+        "hex": "#F41BE6",
+        "coverage_percent": 11.3
+      },
+      {
+        "hex": "#FD62B8",
+        "coverage_percent": 10.2
+      }
+    ],
+    "apk/icons/icon_bitmap_streak_gray_level_4.png": [],
+    "streak-pet/private/level-4/placeholder/panel/v4/normal.png": [
+      {
+        "hex": "#1458F9",
+        "coverage_percent": 21.4
+      },
+      {
+        "hex": "#0C71FB",
+        "coverage_percent": 16.7
+      },
+      {
+        "hex": "#2793FC",
+        "coverage_percent": 12.9
+      },
+      {
+        "hex": "#4DC6FD",
+        "coverage_percent": 12.7
+      },
+      {
+        "hex": "#0D90FB",
+        "coverage_percent": 12.7
+      },
+      {
+        "hex": "#1DB9FC",
+        "coverage_percent": 12.0
+      },
+      {
+        "hex": "#1C6FFB",
+        "coverage_percent": 7.6
+      },
+      {
+        "hex": "#113EDD",
+        "coverage_percent": 4.0
+      }
+    ],
+    "streak-pet/group/level-4/placeholder/panel/v1/normal.png": [
+      {
+        "hex": "#FC8652",
+        "coverage_percent": 19.1
+      },
+      {
+        "hex": "#FCEDD7",
+        "coverage_percent": 16.6
+      },
+      {
+        "hex": "#FEFCF7",
+        "coverage_percent": 13.9
+      },
+      {
+        "hex": "#FEF5E5",
+        "coverage_percent": 12.9
+      },
+      {
+        "hex": "#FAA64C",
+        "coverage_percent": 12.5
+      },
+      {
+        "hex": "#FCC55D",
+        "coverage_percent": 11.0
+      },
+      {
+        "hex": "#FBDFA0",
+        "coverage_percent": 9.2
+      },
+      {
+        "hex": "#DB583E",
+        "coverage_percent": 4.7
+      }
+    ],
+    "apk/icons/icon_bitmap_streak_light_level_5.png": [
+      {
+        "hex": "#B35FFF",
+        "coverage_percent": 14.3
+      },
+      {
+        "hex": "#EB83FF",
+        "coverage_percent": 14.2
+      },
+      {
+        "hex": "#C165FE",
+        "coverage_percent": 13.9
+      },
+      {
+        "hex": "#A152FE",
+        "coverage_percent": 13.2
+      },
+      {
+        "hex": "#CB6EFF",
+        "coverage_percent": 12.8
+      },
+      {
+        "hex": "#EFB8FF",
+        "coverage_percent": 12.5
+      },
+      {
+        "hex": "#DA77FF",
+        "coverage_percent": 11.6
+      },
+      {
+        "hex": "#B252FB",
+        "coverage_percent": 7.6
+      }
+    ],
+    "apk/icons/icon_bitmap_streak_gray_level_5.png": [],
+    "streak-pet/private/level-5/placeholder/panel/v4/normal.png": [
+      {
+        "hex": "#2CB2EC",
+        "coverage_percent": 16.7
+      },
+      {
+        "hex": "#2FDAF4",
+        "coverage_percent": 14.9
+      },
+      {
+        "hex": "#71E7F5",
+        "coverage_percent": 14.0
+      },
+      {
+        "hex": "#4CFAE0",
+        "coverage_percent": 13.9
+      },
+      {
+        "hex": "#0FF8CE",
+        "coverage_percent": 12.8
+      },
+      {
+        "hex": "#2AF9D3",
+        "coverage_percent": 12.0
+      },
+      {
+        "hex": "#97F7F4",
+        "coverage_percent": 8.1
+      },
+      {
+        "hex": "#196893",
+        "coverage_percent": 7.6
+      }
+    ],
+    "streak-pet/group/level-5/placeholder/panel/v1/normal.png": [
+      {
+        "hex": "#FEEFDC",
+        "coverage_percent": 19.3
+      },
+      {
+        "hex": "#F9A846",
+        "coverage_percent": 14.3
+      },
+      {
+        "hex": "#FC8453",
+        "coverage_percent": 14.0
+      },
+      {
+        "hex": "#FDE7CC",
+        "coverage_percent": 12.0
+      },
+      {
+        "hex": "#FBC24D",
+        "coverage_percent": 11.5
+      },
+      {
+        "hex": "#FDF4E9",
+        "coverage_percent": 10.9
+      },
+      {
+        "hex": "#FCD9A6",
+        "coverage_percent": 10.2
+      },
+      {
+        "hex": "#E55A45",
+        "coverage_percent": 7.9
+      }
+    ]
+  }
+}

@@ -1,0 +1,107 @@
+Lv.2.png
+size:401,110
+filter:Linear,Linear
+scale:0.32
+arm L
+bounds:2,6,7,38
+rotate:90
+arm R
+bounds:42,6,7,38
+rotate:90
+body
+bounds:2,15,88,93
+offsets:0,1,89,94
+body front
+bounds:92,16,72,22
+brow L
+bounds:195,23,24,16
+brow R
+bounds:196,5,24,16
+cheek
+bounds:199,46,48,26
+eye L 1
+bounds:369,35,8,10
+rotate:90
+eye L 2
+bounds:82,2,11,13
+rotate:90
+eye L high 1
+bounds:221,23,4,5
+rotate:90
+eye L high 2
+bounds:391,35,8,5
+offsets:1,1,10,7
+rotate:90
+eye R 1
+bounds:381,34,8,9
+eye R 2
+bounds:153,3,11,13
+rotate:90
+eye R high 1
+bounds:228,23,4,4
+eye R high 2
+bounds:394,101,7,5
+offsets:1,1,9,7
+rotate:90
+eye white
+bounds:149,41,48,31
+hair L 1
+bounds:287,75,37,33
+hair L 1 sha 1
+bounds:364,77,28,31
+offsets:1,1,30,33
+hair L 2
+bounds:332,2,30,32
+rotate:90
+hair L 2 sha 1
+bounds:326,76,32,36
+offsets:2,1,36,38
+rotate:90
+hair L 2 sha 2
+bounds:284,48,27,24
+offsets:1,1,29,26
+hair L back 1
+bounds:92,40,55,68
+hair L back 2
+bounds:313,54,19,17
+rotate:90
+hair R 1
+bounds:247,6,38,37
+rotate:90
+hair R 1 sha 1
+bounds:366,5,27,33
+offsets:1,1,29,35
+rotate:90
+hair R 1 sha 2
+bounds:249,46,33,26
+offsets:1,1,35,28
+hair R 2
+bounds:286,2,44,44
+hair R 2 sha 1
+bounds:369,45,27,30
+offsets:1,1,29,32
+hair R Back
+bounds:332,34,40,35
+rotate:90
+hand L
+bounds:119,2,12,15
+rotate:90
+hand R
+bounds:136,2,12,15
+rotate:90
+leaf L
+bounds:222,74,63,34
+leaf R
+bounds:149,74,71,34
+leg L
+bounds:166,21,18,27
+rotate:90
+leg R
+bounds:168,2,17,26
+rotate:90
+lid L
+bounds:222,6,23,15
+lid R
+bounds:221,29,24,15
+mouth
+bounds:97,2,20,12

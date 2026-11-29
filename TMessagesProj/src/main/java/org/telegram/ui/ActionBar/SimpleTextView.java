@@ -28,6 +28,7 @@ import android.os.SystemClock;
 import android.text.Layout;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.StaticLayout;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -41,6 +42,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
 import org.telegram.ui.Cells.DialogCell;
 import org.telegram.ui.Components.BygramBadgeDrawable;
+import org.telegram.ui.Components.BygramFlameBadge;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AnimatedEmojiSpan;
 import org.telegram.ui.Components.EmptyStubSpan;
@@ -470,7 +472,10 @@ public class SimpleTextView extends View implements Drawable.Callback {
                     layout = StaticLayoutEx.createStaticLayout(text, textPaint, width, getAlignment(), 1.0f, 0.0f, false, TextUtils.TruncateAt.END, width, maxLines, false);
                 } else {
                     CharSequence string;
-                    if (scrollNonFitText || ellipsizeByGradient) {
+                    BygramFlameBadge flame = BygramFlameBadge.find(text);
+                    if (flame != null) {
+                        string = flame.fitAfterName((Spanned) text, textPaint, width);
+                    } else if (scrollNonFitText || ellipsizeByGradient) {
                         string = text;
                     } else {
                         string = TextUtils.ellipsize(text, textPaint, width, TextUtils.TruncateAt.END);

@@ -1,0 +1,139 @@
+Lv.1.png
+size:1603,300
+filter:Linear,Linear
+arm L
+bounds:2,2,19,120
+rotate:90
+arm R
+bounds:124,2,19,120
+rotate:90
+body
+bounds:2,23,275,300
+rotate:90
+brow L
+bounds:933,16,69,43
+offsets:1,1,71,45
+brow R
+bounds:789,31,69,46
+offsets:1,1,71,48
+cheek
+bounds:861,61,143,83
+eye L 1
+bounds:1563,29,27,30
+offsets:1,1,29,32
+eye L 2
+bounds:1563,61,36,44
+offsets:1,1,38,46
+eye L high 1
+bounds:246,8,11,13
+offsets:1,1,13,15
+eye L high 2
+bounds:1563,2,25,17
+offsets:3,3,32,24
+rotate:90
+eye R 1
+bounds:1380,2,24,29
+offsets:1,1,26,31
+rotate:90
+eye R 2
+bounds:1476,16,35,43
+offsets:1,1,37,45
+rotate:90
+eye R high 1
+bounds:1329,9,11,13
+offsets:1,1,13,15
+eye R high 2
+bounds:1076,2,22,16
+offsets:4,4,29,24
+eye white
+bounds:1006,68,132,82
+offsets:1,1,134,84
+fire A
+bounds:1076,20,46,62
+rotate:90
+fire B
+bounds:646,2,53,75
+front M
+bounds:644,79,215,65
+offsets:1,1,217,67
+hair Back
+bounds:1006,2,68,64
+offsets:1,1,70,66
+hair L
+bounds:585,3,69,59
+offsets:1,1,71,61
+rotate:90
+hair R
+bounds:1140,66,84,95
+offsets:1,1,86,97
+rotate:90
+hand L
+bounds:1521,19,32,40
+rotate:90
+hand L B
+bounds:1329,24,49,46
+offsets:2,1,54,49
+hand L C
+bounds:1380,28,47,42
+offsets:1,2,49,46
+hand R
+bounds:1563,107,29,38
+offsets:1,1,31,40
+rotate:90
+hand R B
+bounds:701,3,27,32
+offsets:2,3,32,37
+rotate:90
+hand R C
+bounds:1429,9,45,42
+offsets:2,1,48,44
+leaf A
+bounds:1563,138,38,102
+leaf A downgrade
+bounds:304,74,224,338
+rotate:90
+leaf B downgrade
+bounds:644,146,152,305
+offsets:0,0,153,305
+rotate:90
+leaf L
+bounds:1431,53,187,130
+offsets:1,1,189,132
+rotate:90
+leaf LR
+bounds:445,11,138,61
+offsets:1,1,140,63
+leaf R
+bounds:1239,72,190,168
+leaf RR
+bounds:304,11,139,61
+offsets:1,1,141,63
+leaf sha
+bounds:951,152,286,146
+offsets:13,9,313,164
+leg L
+bounds:1286,5,41,65
+offsets:1,0,43,65
+leg R
+bounds:1238,4,46,66
+offsets:1,0,48,66
+lid L
+bounds:860,13,71,46
+offsets:1,1,73,47
+lid R
+bounds:1140,18,74,46
+offsets:1,1,76,47
+lv1 shadow
+bounds:1239,242,326,56
+offsets:13,10,352,80
+mouth
+bounds:1216,2,62,20
+offsets:1,1,64,22
+rotate:90
+mouth B
+bounds:1567,245,53,32
+offsets:1,2,56,36
+rotate:90
+mouth C
+bounds:701,32,86,45
+offsets:2,2,90,49

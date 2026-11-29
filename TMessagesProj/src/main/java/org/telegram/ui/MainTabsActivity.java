@@ -47,6 +47,7 @@ import com.exteragram.messenger.utils.ui.tabs.TabsVisibilityAnimator;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.BygramYearReview;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.Emoji;
@@ -338,6 +339,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onResume() {
         super.onResume();
+        if (!ApplicationLoader.mainInterfacePaused) {
+            BygramYearReview.setForeground(currentAccount, true);
+        }
         blur3_updateColors();
         checkUi_tabsPosition();
         checkUi_fadeView();

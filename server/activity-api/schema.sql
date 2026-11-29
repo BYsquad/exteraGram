@@ -13,13 +13,22 @@ CREATE TABLE IF NOT EXISTS device_activations (id BIGINT UNSIGNED AUTO_INCREMENT
 CREATE TABLE IF NOT EXISTS activity_sessions (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, telegram_id BIGINT UNSIGNED NOT NULL, device_id CHAR(32) NULL, account_confirmed TINYINT(1) NOT NULL DEFAULT 0, access_hash CHAR(64) NOT NULL UNIQUE, refresh_hash CHAR(64) NOT NULL UNIQUE, access_expires_at DATETIME NOT NULL, refresh_expires_at DATETIME NOT NULL, revoked_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX activity_sessions_user (telegram_id), INDEX activity_sessions_device (device_id), INDEX activity_sessions_expiry (access_expires_at,refresh_expires_at), FOREIGN KEY (device_id) REFERENCES licensed_devices(id) ON DELETE SET NULL) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS api_nonces (session_id BIGINT UNSIGNED NOT NULL, nonce CHAR(36) NOT NULL, expires_at DATETIME NOT NULL, PRIMARY KEY (session_id,nonce), INDEX api_nonces_expiry (expires_at), FOREIGN KEY (session_id) REFERENCES activity_sessions(id) ON DELETE CASCADE) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS api_rate_limits (rate_key VARCHAR(191) PRIMARY KEY, window_started DATETIME NOT NULL, request_count INT UNSIGNED NOT NULL) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS chat_year_reviews (
+    year SMALLINT UNSIGNED NOT NULL,
+    user_low BIGINT UNSIGNED NOT NULL,
+    user_high BIGINT UNSIGNED NOT NULL,
+    ready_at INT UNSIGNED NOT NULL,
+    low_review JSON DEFAULT NULL,
+    high_review JSON DEFAULT NULL,
+    PRIMARY KEY (year, user_low, user_high)
+) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS chat_activity (owner_id BIGINT UNSIGNED PRIMARY KEY, activity_type TINYINT UNSIGNED NOT NULL DEFAULT 4, peer_id BIGINT NULL, peer_name VARCHAR(100) NOT NULL DEFAULT '', peer_kind TINYINT UNSIGNED NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL, INDEX chat_activity_expiry (expires_at)) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS activity_viewers (owner_id BIGINT UNSIGNED NOT NULL, viewer_id BIGINT UNSIGNED NOT NULL, permissions TINYINT UNSIGNED NOT NULL DEFAULT 4, PRIMARY KEY (owner_id,viewer_id), INDEX activity_viewers_viewer (viewer_id)) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS typing_activations (token_hash CHAR(64) PRIMARY KEY, telegram_id BIGINT UNSIGNED NOT NULL, public_key TEXT NOT NULL, confirmed_at DATETIME NULL, expires_at DATETIME NOT NULL) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS typing_devices (telegram_id BIGINT UNSIGNED NOT NULL, key_fingerprint CHAR(64) NOT NULL, public_key TEXT NOT NULL, account_confirmed TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (telegram_id,key_fingerprint)) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS typing_nonces (telegram_id BIGINT UNSIGNED NOT NULL, nonce CHAR(36) NOT NULL, expires_at DATETIME NOT NULL, PRIMARY KEY (telegram_id,nonce), INDEX typing_nonces_expiry (expires_at)) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS profile_view_settings (telegram_id BIGINT UNSIGNED PRIMARY KEY, enabled TINYINT(1) NOT NULL DEFAULT 0) ENGINE=InnoDB;
-CREATE TABLE IF NOT EXISTS profile_views (owner_id BIGINT UNSIGNED NOT NULL, viewer_id BIGINT UNSIGNED NOT NULL, viewer_name VARCHAR(128) NOT NULL, viewer_username VARCHAR(64) NOT NULL DEFAULT '', visited_at DATETIME NOT NULL, notified_at DATETIME NULL, seen_at DATETIME NULL, PRIMARY KEY (owner_id,viewer_id), INDEX profile_views_expiry (visited_at), INDEX profile_views_viewer (viewer_id)) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS profile_views (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, owner_id BIGINT UNSIGNED NOT NULL, viewer_id BIGINT UNSIGNED NOT NULL, viewer_name VARCHAR(128) NOT NULL, viewer_username VARCHAR(64) NOT NULL DEFAULT '', visited_at DATETIME NOT NULL, notified_at DATETIME NULL, seen_at DATETIME NULL, INDEX profile_views_owner_viewer (owner_id,viewer_id), INDEX profile_views_expiry (visited_at), INDEX profile_views_viewer (viewer_id)) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS referral_settings (id TINYINT UNSIGNED PRIMARY KEY, enabled TINYINT(1) NOT NULL DEFAULT 0, percent DECIMAL(5,2) NOT NULL DEFAULT 10.00, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, CHECK (percent >= 0 AND percent <= 100)) ENGINE=InnoDB;
 INSERT IGNORE INTO referral_settings (id) VALUES (1);

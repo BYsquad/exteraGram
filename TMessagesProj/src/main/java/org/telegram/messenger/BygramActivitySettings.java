@@ -6,9 +6,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 public final class BygramActivitySettings {
     public static final int ACTIVITY_DIALOGS = 1;
@@ -50,8 +48,20 @@ public final class BygramActivitySettings {
         return result;
     }
 
-    public static Set<Long> getActivityViewers(int account) {
-        return new HashSet<>(getActivityPermissions(account).keySet());
+    public static boolean isPublicActivityEnabled(int account) {
+        return preferences().getBoolean(BygramPreferences.key(account, "bygram_activity_public"), false);
+    }
+
+    public static void setPublicActivityEnabled(int account, boolean enabled) {
+        preferences().edit().putBoolean(BygramPreferences.key(account, "bygram_activity_public"), enabled).apply();
+    }
+
+    public static int getPublicActivityPermissions(int account) {
+        return preferences().getInt(BygramPreferences.key(account, "bygram_activity_public_permissions"), 0) & ACTIVITY_ALL;
+    }
+
+    public static void setPublicActivityPermissions(int account, int permissions) {
+        preferences().edit().putInt(BygramPreferences.key(account, "bygram_activity_public_permissions"), permissions & ACTIVITY_ALL).apply();
     }
 
     public static void setActivityPermissions(int account, long userId, int permissions) {

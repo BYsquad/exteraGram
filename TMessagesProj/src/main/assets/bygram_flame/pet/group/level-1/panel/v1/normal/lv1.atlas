@@ -1,0 +1,154 @@
+Lv.1.png
+size:1349,284
+filter:Linear,Linear
+arm L
+bounds:1112,114,19,120
+rotate:90
+arm R
+bounds:888,93,19,120
+rotate:90
+body
+bounds:2,7,275,300
+rotate:90
+brow L
+bounds:1010,69,69,43
+offsets:1,1,71,45
+brow R
+bounds:933,5,69,46
+offsets:1,1,71,48
+cheek
+bounds:1112,199,143,83
+eye L 1
+bounds:888,136,27,30
+offsets:1,1,29,32
+rotate:90
+eye L 2
+bounds:1311,83,36,44
+offsets:1,1,38,46
+eye L high 1
+bounds:579,121,11,13
+offsets:1,1,13,15
+eye L high 2
+bounds:1181,11,25,17
+offsets:3,3,32,24
+eye R 1
+bounds:1150,4,24,29
+offsets:1,1,26,31
+rotate:90
+eye R 2
+bounds:1208,28,35,43
+offsets:1,1,37,45
+rotate:90
+eye R high 1
+bounds:579,106,11,13
+offsets:1,1,13,15
+eye R high 2
+bounds:888,118,22,16
+offsets:4,4,29,24
+eye white
+bounds:495,2,132,82
+offsets:1,1,134,84
+rotate:90
+fire-A
+bounds:831,30,52,67
+offsets:13,5,77,80
+fire-B
+bounds:1047,2,44,63
+offsets:15,8,77,80
+front M
+bounds:592,159,215,65
+offsets:1,1,217,67
+hair Back
+bounds:818,99,68,64
+offsets:1,1,70,66
+hair L
+bounds:747,98,69,59
+offsets:1,1,71,61
+hair R
+bounds:687,10,84,95
+offsets:1,1,86,97
+rotate:90
+hair fore
+bounds:1093,5,60,55
+offsets:1,1,61,57
+rotate:90
+hair strip
+bounds:579,5,106,89
+offsets:0,0,107,89
+hand L
+bounds:1264,51,32,40
+rotate:90
+hand L B
+bounds:885,2,49,46
+offsets:2,1,54,49
+rotate:90
+hand L C
+bounds:1220,65,47,42
+offsets:1,2,49,46
+rotate:90
+hand R
+bounds:1306,52,29,38
+offsets:1,1,31,40
+rotate:90
+hand R B
+bounds:1253,22,27,32
+offsets:2,3,32,37
+rotate:90
+hand R C
+bounds:1264,85,45,42
+offsets:2,1,48,44
+leaf A
+bounds:885,53,38,102
+rotate:90
+leaf AA
+bounds:1112,135,62,153
+rotate:90
+leaf BB
+bounds:592,96,61,153
+offsets:0,0,63,153
+rotate:90
+leaf L
+bounds:304,2,189,132
+leaf LR
+bounds:1267,129,103,58
+offsets:37,5,140,63
+rotate:90
+leaf R
+bounds:920,114,190,168
+leaf RR
+bounds:809,165,108,59
+offsets:0,4,141,63
+leaf sha
+bounds:304,136,286,146
+offsets:13,9,313,164
+leg L
+bounds:1004,2,41,65
+offsets:1,0,43,65
+leg R
+bounds:1152,66,46,66
+offsets:1,0,48,66
+rotate:90
+lid L
+bounds:1081,67,69,45
+offsets:2,1,73,47
+lid R
+bounds:784,24,72,45
+offsets:2,1,76,47
+rotate:90
+lv1 shadow
+bounds:592,226,326,56
+offsets:13,10,352,80
+mouth
+bounds:1327,170,62,20
+offsets:1,1,64,22
+rotate:90
+mouth B
+bounds:1150,30,56,34
+offsets:0,1,56,36
+mouth C
+bounds:1257,234,88,48
+offsets:1,1,90,49
+star
+bounds:989,73,18,19
+offsets:1,1,20,22
+rotate:90

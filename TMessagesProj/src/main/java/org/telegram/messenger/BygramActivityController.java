@@ -182,7 +182,8 @@ public final class BygramActivityController {
 
     public static void setCurrentActivity(int account, int type, long dialogId, TLRPC.User user, TLRPC.Chat chat) {
         long selfId = UserConfig.getInstance(account).getClientUserId();
-        if (selfId <= 0 || !BygramActivitySettings.isActivityEnabled(account) || BygramActivitySettings.getActivityViewers(account).isEmpty()) return;
+        if (selfId <= 0 || !BygramActivitySettings.isActivityEnabled(account)) return;
+        if (!BygramActivitySettings.isPublicActivityEnabled(account) && BygramActivitySettings.getActivityPermissions(account).isEmpty()) return;
         if (type != BygramActivitySettings.ACTIVITY_DIALOGS && type != BygramActivitySettings.ACTIVITY_PROFILE && type != BygramActivitySettings.ACTIVITY_CHAT) return;
         if (type != BygramActivitySettings.ACTIVITY_DIALOGS && (dialogId == 0 || dialogId == selfId)) return;
         String username = user != null ? UserObject.getPublicUsername(user) : chat != null ? ChatObject.getPublicUsername(chat) : null;
@@ -211,13 +212,16 @@ public final class BygramActivityController {
             return;
         }
         if (viewersDirty(selfId)) { syncViewers(account); return; }
-        if (BygramActivitySettings.getActivityPermissions(account).isEmpty()) {
+        boolean publicActivity = BygramActivitySettings.isPublicActivityEnabled(account);
+        int publicPermissions = BygramActivitySettings.getPublicActivityPermissions(account);
+        if (publicActivity ? publicPermissions == 0 : BygramActivitySettings.getActivityPermissions(account).isEmpty()) {
             clear(account);
             return;
         }
         if (!hasAccess(account, () -> sendActivity(account))) return;
         request(selfId, json("action", "update", "activity_type", activity.type,
-                "peer_id", activity.peerId, "peer_name", activity.peerName, "peer_kind", activity.peerKind), true, null);
+                "peer_id", activity.peerId, "peer_name", activity.peerName, "peer_kind", activity.peerKind,
+                "public_permissions", publicActivity ? publicPermissions : JSONObject.NULL), true, null);
     }
 
     public static void updateViewers(int account) {
@@ -231,12 +235,16 @@ public final class BygramActivityController {
         return preferences().getBoolean(key("viewers_dirty", userId), false);
     }
 
-    private static JSONArray viewerPayload(int account) {
+    private static JSONObject viewerPayload(int account) {
         JSONArray viewers = new JSONArray();
+        if (BygramActivitySettings.isPublicActivityEnabled(account)) {
+            return json("action", "viewers", "viewers", viewers,
+                    "public_permissions", BygramActivitySettings.getPublicActivityPermissions(account));
+        }
         for (Map.Entry<Long, Integer> viewer : BygramActivitySettings.getActivityPermissions(account).entrySet()) {
             viewers.put(json("user_id", viewer.getKey(), "permissions", viewer.getValue()));
         }
-        return viewers;
+        return json("action", "viewers", "viewers", viewers);
     }
 
     private static void syncViewers(int account) {
@@ -250,9 +258,9 @@ public final class BygramActivityController {
             });
             return;
         }
-        JSONArray viewers = viewerPayload(account);
-        String sent = viewers.toString();
-        request(userId, json("action", "viewers", "viewers", viewers), true, response -> {
+        JSONObject payload = viewerPayload(account);
+        String sent = payload.toString();
+        request(userId, payload, true, response -> {
             viewersSyncing.remove(userId);
             if (UserConfig.getInstance(account).getClientUserId() != userId) return;
             if (response == null || !response.optBoolean("ok")) {

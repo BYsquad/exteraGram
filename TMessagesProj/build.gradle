@@ -328,6 +328,7 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.18.0'
     implementation "androidx.sharetarget:sharetarget:1.2.0"
     implementation 'com.caverock:androidsvg-aar:1.4'
+    implementation 'com.esotericsoftware.spine:spine-android:4.2.12'
 
     def camerax_version = "1.7.0"
     implementation "androidx.camera:camera-core:${camerax_version}"

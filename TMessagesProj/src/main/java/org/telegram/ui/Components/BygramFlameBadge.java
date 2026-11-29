@@ -8,6 +8,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import android.text.Layout;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
@@ -15,32 +16,38 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.Spanned;
 import android.text.style.ReplacementSpan;
-
-import androidx.core.graphics.ColorUtils;
+import android.view.View;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.Theme;
 
 public final class BygramFlameBadge extends ReplacementSpan {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Drawable flame;
     private final String count;
     private final int width;
+    private final int days;
+    private final boolean active;
+    private final Theme.ResourcesProvider resourcesProvider;
+    private final View animationHost;
 
-    public BygramFlameBadge(Context context, int days, boolean active) {
-        int color = active
-                ? ColorUtils.blendARGB(0xffd76a1d, 0xffd12237, Math.min(days - 1, 29) / 29f)
-                : 0xff8b8e93;
-        flame = context.getDrawable(R.drawable.filled_fire).mutate();
-        flame.setTint(color);
+    public BygramFlameBadge(Context context, int days, boolean active, Theme.ResourcesProvider resourcesProvider) {
+        this(context, days, active, resourcesProvider, null);
+    }
+
+    public BygramFlameBadge(Context context, int days, boolean active, Theme.ResourcesProvider resourcesProvider, View animationHost) {
+        this.days = days;
+        this.active = active;
+        this.resourcesProvider = resourcesProvider;
+        this.animationHost = animationHost;
+        flame = context.getDrawable(BygramFlameArt.icon(days, active)).mutate();
         flame.setBounds(0, 0, dp(12), dp(12));
         count = LocaleController.formatNumber(days, ',');
         paint.setTypeface(AndroidUtilities.bold());
         paint.setTextSize(dp(11));
         width = dp(23) + (int) Math.ceil(paint.measureText(count));
         paint.setStrokeWidth(dp(1));
-        paint.setColor(color);
     }
 
     public CharSequence text() {
@@ -84,8 +91,8 @@ public final class BygramFlameBadge extends ReplacementSpan {
         return width;
     }
 
-    public void draw(Canvas canvas, float left, float centerY, int textColor) {
-        int border = paint.getColor();
+    public void draw(Canvas canvas, float left, float centerY) {
+        paint.setColor(BygramFlameArt.color(days, active, BygramFlameArt.isDark(resourcesProvider)));
         float halfStroke = paint.getStrokeWidth() / 2f;
         paint.setStyle(Paint.Style.STROKE);
         canvas.drawRoundRect(left + halfStroke, centerY - dp(8) + halfStroke,
@@ -93,11 +100,16 @@ public final class BygramFlameBadge extends ReplacementSpan {
         paint.setStyle(Paint.Style.FILL);
         canvas.save();
         canvas.translate(left + dp(5), centerY - dp(6));
+        if (animationHost != null && animationHost.isShown() && BygramFlameArt.animationsEnabled()) {
+            float phase = (SystemClock.uptimeMillis() % 2300) * (float) (2 * Math.PI / 2300);
+            float wave = (float) Math.sin(phase);
+            canvas.rotate(wave * 7, dp(6), dp(10));
+            canvas.scale(1 - wave * 0.04f, 1 + wave * 0.07f, dp(6), dp(10));
+            animationHost.postInvalidateDelayed(42);
+        }
         flame.draw(canvas);
         canvas.restore();
-        paint.setColor(textColor);
         canvas.drawText(count, left + dp(18), centerY - (paint.ascent() + paint.descent()) / 2f, paint);
-        paint.setColor(border);
     }
 
     @Override
@@ -107,6 +119,6 @@ public final class BygramFlameBadge extends ReplacementSpan {
 
     @Override
     public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, Paint paint) {
-        draw(canvas, x, y + (paint.ascent() + paint.descent()) / 2f, paint.getColor());
+        draw(canvas, x, y + (paint.ascent() + paint.descent()) / 2f);
     }
 }

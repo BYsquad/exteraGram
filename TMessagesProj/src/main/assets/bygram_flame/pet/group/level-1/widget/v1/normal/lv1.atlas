@@ -1,0 +1,83 @@
+Lv.1.png
+size:438,110
+filter:Linear,Linear
+scale:0.38
+arm L
+bounds:282,4,7,46
+arm R
+bounds:291,4,7,46
+body
+bounds:2,3,105,114
+rotate:90
+brow L
+bounds:387,25,27,17
+rotate:90
+brow R
+bounds:335,3,27,18
+cheek
+bounds:149,2,54,32
+eye L 1
+bounds:424,41,11,12
+eye L 2
+bounds:263,36,14,17
+rotate:90
+eye L high 1
+bounds:419,3,5,6
+eye L high 2
+bounds:407,2,10,7
+offsets:1,1,12,9
+eye R 1
+bounds:424,29,10,12
+rotate:90
+eye R 2
+bounds:391,6,14,17
+eye R high 1
+bounds:426,3,5,6
+eye R high 2
+bounds:300,2,9,7
+offsets:1,1,11,9
+rotate:90
+eye white
+bounds:205,2,51,32
+front M
+bounds:118,26,82,25
+rotate:90
+hair Back
+bounds:335,23,27,25
+rotate:90
+hair L
+bounds:362,23,27,23
+rotate:90
+hair R
+bounds:300,13,33,37
+hand L
+bounds:407,11,12,15
+hand R
+bounds:421,11,12,15
+leaf L
+bounds:211,36,72,50
+rotate:90
+leaf LR
+bounds:399,55,53,24
+rotate:90
+leaf R
+bounds:145,36,72,64
+rotate:90
+leaf RR
+bounds:373,54,54,24
+rotate:90
+leaf sha
+bounds:263,52,108,56
+offsets:5,3,119,62
+leg L
+bounds:406,28,16,25
+leg R
+bounds:364,3,18,25
+rotate:90
+lid L
+bounds:258,6,28,18
+rotate:90
+lid R
+bounds:118,6,29,18
+mouth
+bounds:309,3,24,8

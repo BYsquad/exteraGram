@@ -1,0 +1,189 @@
+Lv.5.png
+size:713,523
+filter:Linear,Linear
+scale:0.85
+arm L
+bounds:562,501,20,129
+offsets:0,1,20,130
+rotate:90
+arm R
+bounds:2,28,20,130
+rotate:90
+body
+bounds:2,50,216,207
+body front
+bounds:220,83,174,56
+rotate:90
+brow L
+bounds:457,98,56,37
+offsets:0,6,56,43
+rotate:90
+brow L 2
+bounds:703,144,60,8
+rotate:90
+brow R
+bounds:462,227,56,38
+offsets:0,3,56,41
+brow R 2
+bounds:373,2,58,7
+offsets:1,0,59,7
+cheek
+bounds:278,157,121,67
+eye L 1
+bounds:628,48,21,25
+rotate:90
+eye L 2
+bounds:681,105,30,37
+eye L high 1
+bounds:702,91,9,12
+eye L high 2
+bounds:202,28,20,16
+offsets:3,4,26,24
+rotate:90
+eye R 1
+bounds:625,25,21,25
+rotate:90
+eye R 2
+bounds:594,23,29,37
+eye R high 1
+bounds:693,509,10,12
+eye R high 2
+bounds:441,2,19,17
+offsets:3,3,26,24
+rotate:90
+eye white
+bounds:454,357,114,77
+offsets:1,1,116,79
+rotate:90
+foot L
+bounds:83,6,46,20
+offsets:1,0,47,20
+foot R
+bounds:572,17,45,20
+rotate:90
+h 1
+bounds:535,295,59,64
+h 10
+bounds:401,156,65,68
+h 11
+bounds:535,233,60,60
+h 12
+bounds:522,167,57,64
+offsets:0,1,58,65
+h 12.5
+bounds:657,320,57,54
+rotate:90
+h 13
+bounds:496,101,48,56
+h 14
+bounds:499,44,48,55
+h 15
+bounds:441,23,56,57
+h 16
+bounds:659,261,57,52
+offsets:0,1,57,53
+rotate:90
+h 17
+bounds:596,295,62,59
+offsets:0,0,63,59
+rotate:90
+h 18
+bounds:597,232,60,61
+h 19
+bounds:653,379,57,58
+offsets:0,0,58,58
+rotate:90
+h 2
+bounds:220,2,70,78
+offsets:1,1,71,79
+h 20
+bounds:278,82,95,73
+h 21
+bounds:462,267,88,71
+offsets:1,0,90,71
+rotate:90
+h 3
+bounds:581,169,59,61
+offsets:1,2,60,63
+h 4
+bounds:659,206,52,53
+offsets:0,1,53,54
+h 4.5
+bounds:546,115,48,50
+h 5
+bounds:642,148,56,59
+offsets:1,0,57,60
+rotate:90
+h 6
+bounds:640,438,61,71
+offsets:0,0,62,71
+rotate:90
+h 7
+bounds:549,64,48,49
+h 8
+bounds:499,2,40,41
+offsets:1,0,41,41
+rotate:90
+h 9
+bounds:375,82,72,80
+rotate:90
+h bottom
+bounds:283,226,177,112
+offsets:1,9,178,127
+hair F 01
+bounds:373,11,66,69
+offsets:1,1,67,70
+hair F 02
+bounds:292,7,79,73
+offsets:2,1,81,74
+hair main
+bounds:283,340,169,131
+offsets:0,0,169,132
+hand L
+bounds:596,120,34,47
+offsets:1,2,36,50
+hand L B
+bounds:468,159,52,66
+offsets:0,1,54,67
+hand L C
+bounds:596,359,55,65
+offsets:2,0,59,66
+hand R
+bounds:632,112,34,47
+offsets:1,2,36,50
+rotate:90
+hand R B
+bounds:542,2,28,40
+offsets:2,3,31,43
+hand R C
+bounds:533,403,59,68
+offsets:1,1,62,70
+leg L
+bounds:562,476,23,76
+rotate:90
+leg R
+bounds:2,2,24,79
+rotate:90
+lv5 shadow
+bounds:283,473,277,48
+offsets:11,8,299,68
+mouth
+bounds:134,22,66,26
+mouth B
+bounds:599,62,56,27
+offsets:0,1,56,28
+rotate:90
+mouth C
+bounds:533,361,61,40
+offsets:0,0,62,40
+pop out 1
+bounds:665,69,35,34
+pop out 2
+bounds:628,71,35,39
+offsets:0,0,35,40
+pop out 3
+bounds:594,426,48,44
+offsets:0,1,49,45
+rotate:90
+tong
+bounds:2,259,279,262

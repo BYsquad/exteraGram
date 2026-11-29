@@ -1,0 +1,328 @@
+{
+  "gecko_load_strategy": {
+    "streak_cold_start": [
+      "mt_dm_streak_milestone_small_resource"
+    ],
+    "streak_show_lazy_load": [
+      "mt_dm_streak_milestone_big_resource_1",
+      "mt_dm_streak_milestone_big_resource_2"
+    ]
+  },
+  "level_data": [
+    {
+      "level": 3,
+      "normal": {
+        "streak_icon_grey": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "3/normal/Streak_Gray_Level_1.png",
+          "type": "image"
+        },
+        "streak_icon_active": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "3/normal/Streak_Light_Level_1.png"
+        },
+        "streak_fire_lottie_unlock": {
+          "type": "lottie",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "3/normal/social_dm_streakupgrade_restore_fire1_light.json"
+        },
+        "streak_fire_lottie_continue": {
+          "type": "lottie",
+          "path": "3/normal/social_dm_streakupgrade_fire1_light.json",
+          "channel": "mt_dm_streak_milestone_small_resource"
+        },
+        "streak_animation_unlock": {
+          "channel": "mt_dm_streak_milestone_big_resource_1",
+          "path": "dm_streak_lv1_animation_264_v1",
+          "type": "alphavideo"
+        },
+        "streak_font_color_active": "#FF6613",
+        "streak_font_color_grey": "#56000000",
+        "is_animation_unlock_keep_last_frame": true
+      },
+      "dark": {
+        "streak_icon_grey": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "3/dark/Dark_Streak_Gray_Level_1.png"
+        },
+        "streak_icon_active": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "3/dark/Dark_Streak_Light_Level_1.png"
+        },
+        "streak_fire_lottie_unlock": {
+          "type": "lottie",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "3/dark/social_dm_streakupgrade_restore_fire1_dark.json"
+        },
+        "streak_fire_lottie_continue": {
+          "path": "3/dark/social_dm_streakupgrade_fire1_dark.json",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "lottie"
+        },
+        "streak_animation_unlock": {
+          "type": "alphavideo",
+          "channel": "mt_dm_streak_milestone_big_resource_1",
+          "path": "dm_streak_lv1_animation_264_v1"
+        },
+        "streak_font_color_grey": "#99FFFFFF",
+        "streak_font_color_active": "#FF8846",
+        "is_animation_unlock_keep_last_frame": true
+      }
+    },
+    {
+      "normal": {
+        "streak_icon_grey": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "10/normal/Streak_Gray_Level_2.png"
+        },
+        "streak_icon_active": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "image",
+          "path": "10/normal/Streak_Light_Level_2.png"
+        },
+        "streak_fire_lottie_unlock": {
+          "type": "lottie",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "10/normal/social_dm_streakupgrade_restore_fire2_light.json"
+        },
+        "streak_fire_lottie_continue": {
+          "type": "lottie",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "10/normal/social_dm_streaupgrade_fire2_light.json"
+        },
+        "streak_animation_unlock": {
+          "type": "alphavideo",
+          "channel": "mt_dm_streak_milestone_big_resource_1",
+          "path": "dm_streak_lv2_animation_264_v1"
+        },
+        "streak_font_color_active": "#FF480F",
+        "streak_font_color_grey": "#56000000",
+        "is_animation_unlock_keep_last_frame": true
+      },
+      "dark": {
+        "streak_icon_grey": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "10/dark/Dark_Streak_Gray_Level_2.png"
+        },
+        "streak_icon_active": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "10/dark/Dark_Streak_Light_Level_2.png"
+        },
+        "streak_font_color_active": "#FF7246",
+        "streak_font_color_grey": "#99FFFFFF",
+        "streak_fire_lottie_unlock": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "lottie",
+          "path": "10/dark/social_dm_streakupgrade_restore_fire2_dark.json"
+        },
+        "streak_fire_lottie_continue": {
+          "path": "10/dark/social_dm_streakupgrade_fire2_dark.json",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "lottie"
+        },
+        "streak_animation_unlock": {
+          "path": "dm_streak_lv2_animation_264_v1",
+          "channel": "mt_dm_streak_milestone_big_resource_1",
+          "type": "alphavideo"
+        },
+        "is_animation_unlock_keep_last_frame": true
+      },
+      "level": 10
+    },
+    {
+      "normal": {
+        "streak_icon_grey": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "30/normal/Streak_Gray_Level_3.png"
+        },
+        "streak_icon_active": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "30/normal/Streak_Light_Level_3.png"
+        },
+        "streak_fire_lottie_unlock": {
+          "type": "lottie",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "30/normal/social_dm_streakupgrade_restore_fire3_light.json"
+        },
+        "streak_fire_lottie_continue": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "lottie",
+          "path": "30/normal/social_dm_streakupgrade_fire3_light.json"
+        },
+        "streak_font_color_active": "#FF3054",
+        "streak_font_color_grey": "#56000000",
+        "streak_animation_unlock": {
+          "channel": "mt_dm_streak_milestone_big_resource_1",
+          "path": "dm_streak_lv3_animation_264_v1",
+          "type": "alphavideo"
+        },
+        "is_animation_unlock_keep_last_frame": true
+      },
+      "dark": {
+        "streak_icon_grey": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "30/dark/Dark_Streak_Gray_Level_3.png"
+        },
+        "streak_icon_active": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "30/dark/Dark_Streak_Light_Level_3.png"
+        },
+        "streak_fire_lottie_unlock": {
+          "type": "lottie",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "30/dark/social_dm_streakupgrade_restore_fire3_dark.json"
+        },
+        "streak_fire_lottie_continue": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "lottie",
+          "path": "30/dark/social_dm_streakupgrade_fire3_dark.json"
+        },
+        "streak_font_color_active": "#FF5A77",
+        "streak_font_color_grey": "#99FFFFFF",
+        "streak_animation_unlock": {
+          "type": "alphavideo",
+          "channel": "mt_dm_streak_milestone_big_resource_1",
+          "path": "dm_streak_lv3_animation_264_v1"
+        },
+        "is_animation_unlock_keep_last_frame": true
+      },
+      "level": 30
+    },
+    {
+      "normal": {
+        "streak_icon_grey": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "image",
+          "path": "100/normal/Streak_Gray_Level_4.png"
+        },
+        "streak_icon_active": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "100/normal/Streak_Light_Level_4.png"
+        },
+        "streak_fire_lottie_unlock": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "lottie",
+          "path": "100/normal/social_dm_streakupgrade_restore_fire4_light.json"
+        },
+        "streak_fire_lottie_continue": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "lottie",
+          "path": "100/normal/social_dm_streakupgrade_fire4_light.json"
+        },
+        "streak_font_color_active": "#FD21F6",
+        "streak_font_color_grey": "#56000000",
+        "streak_animation_unlock": {
+          "type": "alphavideo",
+          "channel": "mt_dm_streak_milestone_big_resource_1",
+          "path": "dm_streak_lv4_animation_264_v1"
+        },
+        "is_animation_unlock_keep_last_frame": true
+      },
+      "dark": {
+        "streak_icon_grey": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "100/dark/Dark_Streak_Gray_Level_4.png"
+        },
+        "streak_icon_active": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "100/dark/Dark_Streak_Light_Level_4.png"
+        },
+        "streak_fire_lottie_unlock": {
+          "type": "lottie",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "100/dark/social_dm_streakupgrade_restore_fire4_dark.json"
+        },
+        "streak_fire_lottie_continue": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "lottie",
+          "path": "100/dark/social_dm_streakupgrade_fire4_dark.json"
+        },
+        "streak_font_color_grey": "#99FFFFFF",
+        "streak_font_color_active": "#FF58F9",
+        "streak_animation_unlock": {
+          "path": "dm_streak_lv4_animation_264_v1",
+          "channel": "mt_dm_streak_milestone_big_resource_1",
+          "type": "alphavideo"
+        },
+        "is_animation_unlock_keep_last_frame": true
+      },
+      "level": 100
+    },
+    {
+      "normal": {
+        "streak_icon_grey": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "200/normal/Streak_Gray_Level_5.png"
+        },
+        "streak_icon_active": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "200/normal/Streak_Light_Level_5.png"
+        },
+        "streak_fire_lottie_unlock": {
+          "type": "lottie",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "200/normal/social_dm_streakupgrade_restore_fire5_light.json"
+        },
+        "streak_fire_lottie_continue": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "lottie",
+          "path": "200/normal/social_dm_streakupgrade_fire5_light.json"
+        },
+        "streak_font_color_grey": "#56000000",
+        "streak_font_color_active": "#A656FF",
+        "streak_animation_unlock": {
+          "type": "alphavideo",
+          "channel": "mt_dm_streak_milestone_big_resource_2",
+          "path": "dm_streak_lv5_animation_264_v1"
+        },
+        "is_animation_unlock_keep_last_frame": true
+      },
+      "dark": {
+        "streak_icon_grey": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "200/dark/Dark_Streak_Gray_Level_5.png"
+        },
+        "streak_icon_active": {
+          "type": "image",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "200/dark/Dark_Streak_Light_Level_5.png"
+        },
+        "streak_fire_lottie_unlock": {
+          "type": "lottie",
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "path": "200/dark/social_dm_streakupgrade_restore_fire5_dark.json"
+        },
+        "streak_fire_lottie_continue": {
+          "channel": "mt_dm_streak_milestone_small_resource",
+          "type": "lottie",
+          "path": "200/dark/social_dm_streakupgrade_fire5_dark.json"
+        },
+        "streak_font_color_grey": "#99FFFFFF",
+        "streak_animation_unlock": {
+          "type": "alphavideo",
+          "path": "dm_streak_lv5_animation_264_v1",
+          "channel": "mt_dm_streak_milestone_big_resource_2"
+        },
+        "streak_font_color_active": "#BA7CFF",
+        "is_animation_unlock_keep_last_frame": true
+      },
+      "level": 200
+    }
+  ]
+}

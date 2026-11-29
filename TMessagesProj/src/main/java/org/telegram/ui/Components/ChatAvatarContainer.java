@@ -36,6 +36,7 @@ import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -470,10 +471,36 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     }
 
     public boolean ignoreTouches;
+    private boolean flameBadgeTouch;
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
         if (ignoreTouches) return false;
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            flameBadgeTouch = bygramFlameDays > 0 && parentFragment != null && hitsFlameBadge(ev);
+        }
+        if (flameBadgeTouch) {
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                flameBadgeTouch = false;
+                if (action == MotionEvent.ACTION_UP && hitsFlameBadge(ev) && parentFragment != null) {
+                    parentFragment.showBygramFlameStats();
+                }
+            }
+            return true;
+        }
         return super.dispatchTouchEvent(ev);
+    }
+
+    private boolean hitsFlameBadge(MotionEvent event) {
+        if (titleTextView.getVisibility() != VISIBLE) return false;
+        android.text.Layout layout = titleTextView.getLayout();
+        if (layout == null) return false;
+        BygramFlameBadge badge = BygramFlameBadge.find(layout.getText());
+        float x = event.getX() - titleTextView.getX();
+        float y = event.getY() - titleTextView.getY();
+        return badge != null && x >= 0 && x < titleTextView.getWidth()
+                && badge.contains(layout, x - titleTextView.getLayoutX(), y - titleTextView.getLayoutY());
     }
 
     protected boolean canSearch() {
@@ -1014,11 +1041,22 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private CharSequence bygramPlainTitle;
     private int bygramFlameDays;
     private boolean bygramFlameActive;
+    private int flameAccessibilityAction = View.NO_ID;
 
     public void setBygramFlame(int days, boolean active) {
         if (bygramFlameDays == days && bygramFlameActive == active) return;
         bygramFlameDays = days;
         bygramFlameActive = active;
+        if (days > 0 && parentFragment != null && flameAccessibilityAction == View.NO_ID) {
+            flameAccessibilityAction = ViewCompat.addAccessibilityAction(this, getString(R.string.BygramFlameStats),
+                    (view, args) -> {
+                        parentFragment.showBygramFlameStats();
+                        return true;
+                    });
+        } else if (days <= 0 && flameAccessibilityAction != View.NO_ID) {
+            ViewCompat.removeAccessibilityAction(this, flameAccessibilityAction);
+            flameAccessibilityAction = View.NO_ID;
+        }
         applyBygramTitle();
     }
 
@@ -1027,7 +1065,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             titleTextView.setText(bygramPlainTitle);
         } else {
             titleTextView.setText(new android.text.SpannableStringBuilder(bygramPlainTitle).append('\u00a0')
-                    .append(new BygramFlameBadge(getContext(), bygramFlameDays, bygramFlameActive).text()));
+                    .append(new BygramFlameBadge(getContext(), bygramFlameDays, bygramFlameActive, resourcesProvider).text()));
         }
     }
 

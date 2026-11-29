@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, Flame, FlaskConical, KeyRound, LayoutDashboard, LogOut, RefreshCw, ShieldCheck, Smartphone, Tags, Upload } from 'lucide-react';
+import { ArrowUpRight, Flame, FlaskConical, KeyRound, LayoutDashboard, LogOut, RefreshCw, ShieldCheck, Tags, Upload, Users } from 'lucide-react';
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import { AppShell } from '@astryxdesign/core/AppShell';
@@ -34,7 +34,7 @@ const pages = {
   badges: { label: 'Значки', icon: Tags },
   publication: { label: 'Публикация APK', icon: Upload },
   beta: { label: 'Бета-версия', icon: FlaskConical },
-  users: { label: 'Пользователи', icon: Smartphone },
+  users: { label: 'Пользователи', icon: Users },
   access: { label: 'Администраторы', icon: ShieldCheck },
   integrations: { label: 'Интеграции', icon: KeyRound },
 };
@@ -78,7 +78,7 @@ function Login() {
 function HomePage({ data }) {
   const metrics = [
     { title: 'Серии «Пламени»', value: data.flame_count, page: 'flames', variant: 'orange', icon: Flame },
-    { title: 'Пользователи BYgram', value: data.user_count, page: 'users', variant: 'default', icon: Smartphone },
+    { title: 'Пользователи BYgram', value: data.user_count, page: 'users', variant: 'default', icon: Users },
   ];
   return <VStack gap={6}>
     <Grid columns={{ minWidth: 220, repeat: 'fit' }} gap={4}>

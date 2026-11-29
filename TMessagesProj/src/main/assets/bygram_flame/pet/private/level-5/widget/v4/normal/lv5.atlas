@@ -1,0 +1,46 @@
+Widget_lv5.png
+size:256,128
+filter:Linear,Linear
+Widget_lv5/Widget_lv5_ body
+bounds:2,33,93,125
+rotate:90
+Widget_lv5/Widget_lv5_ hand_l
+bounds:2,14,17,54
+rotate:90
+Widget_lv5/Widget_lv5_ hand_r
+bounds:129,41,16,51
+Widget_lv5/Widget_lv5_ leg_l
+bounds:184,103,23,40
+rotate:90
+Widget_lv5/Widget_lv5_ leg_r
+bounds:147,58,27,34
+Widget_lv5/Widget_lv5_eye
+bounds:129,94,53,32
+offsets:1,2,57,35
+Widget_lv5/Widget_lv5_eye1_l
+bounds:147,39,17,22
+offsets:3,5,25,29
+rotate:90
+Widget_lv5/Widget_lv5_eye1_r
+bounds:90,14,17,22
+offsets:4,2,25,26
+rotate:90
+Widget_lv5/Widget_lv5_eye2_l
+bounds:249,121,5,5
+offsets:0,1,5,6
+Widget_lv5/Widget_lv5_eye2_r
+bounds:249,114,5,5
+offsets:0,1,5,6
+Widget_lv5/Widget_lv5_eyebrow_l
+bounds:226,107,21,19
+offsets:2,0,26,20
+Widget_lv5/Widget_lv5_eyebrow_r
+bounds:58,2,22,15
+offsets:1,1,25,17
+Widget_lv5/Widget_lv5_mouth1
+bounds:58,19,30,12
+offsets:0,1,30,13
+Widget_lv5/Widget_lv5_mouth2
+bounds:114,11,20,12
+offsets:1,2,22,15
+rotate:90

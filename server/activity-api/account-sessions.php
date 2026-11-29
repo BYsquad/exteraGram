@@ -46,7 +46,12 @@ function completeAccountMiniApp(PDO $pdo, int $userId, string $exchange, string 
         $query = $pdo->prepare('DELETE FROM account_login_attempts WHERE login_hash=? AND exchange_hash=? AND telegram_id=? AND expires_at>UTC_TIMESTAMP()');
         $query->execute([hash('sha256', $browser), hash('sha256', $exchange), $userId]);
         if ($query->rowCount() !== 1) { $pdo->rollBack(); return ['ok' => false]; }
-        $pdo->prepare('INSERT IGNORE INTO users (telegram_id) VALUES (?)')->execute([$userId]);
+        $pdo->prepare('INSERT INTO users (telegram_id,username,first_name,last_name,last_seen_at)
+            VALUES (?,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE username=VALUES(username),
+            first_name=VALUES(first_name),last_name=VALUES(last_name),last_seen_at=UTC_TIMESTAMP()')
+            ->execute([$userId, mb_substr((string) ($identity['username'] ?? ''), 0, 64),
+                mb_substr((string) ($identity['first_name'] ?? ''), 0, 128),
+                mb_substr((string) ($identity['last_name'] ?? ''), 0, 128)]);
         $pdo->commit();
         return ['ok' => true, 'account_token' => $credential];
     } catch (Throwable $error) {

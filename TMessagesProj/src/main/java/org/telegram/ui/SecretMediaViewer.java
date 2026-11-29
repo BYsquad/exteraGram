@@ -1381,7 +1381,7 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
 
         //messageObject.messageOwner.destroyTime = (int) (System.currentTimeMillis() / 1000 + ConnectionsManager.getInstance().getTimeDifference()) + 4;
 
-        ignoreDelete = messageObject.messageOwner.ttl == 0x7FFFFFFF;
+        ignoreDelete = messageObject.isBygramDeleted() || messageObject.messageOwner.ttl == 0x7FFFFFFF;
         this.onClose = onClose;
 
         currentProvider = provider;
@@ -1609,7 +1609,7 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
             if (closeAfterAnimation) {
                 closePhoto(true, true);
             } else {
-                if (ignoreDelete && MessagesController.getGlobalMainSettings().getInt("viewoncehint", 0) < 3) {
+                if (ignoreDelete && !messageObject.isBygramDeleted() && MessagesController.getGlobalMainSettings().getInt("viewoncehint", 0) < 3) {
                     showSecretHint();
                 }
             }

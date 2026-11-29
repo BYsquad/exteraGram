@@ -191,6 +191,7 @@ import org.telegram.messenger.BygramActivityController;
 import org.telegram.messenger.BygramActivitySettings;
 import org.telegram.messenger.BygramBadgeController;
 import org.telegram.messenger.BygramFlame;
+import org.telegram.messenger.BygramYearReview;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ChatThemeController;
 import org.telegram.messenger.ContactsController;
@@ -434,9 +435,35 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     /** The status under the name, or the description of the photo while the avatar is expanded. */
     private AnimatedClickableSmallTextView onlineTextView;
     private BygramFlame bygramProfileFlame;
+    private int bygramProfileFlameAccessibilityAction = View.NO_ID;
+
+    private void showBygramProfileFlame() {
+        org.telegram.ui.Components.BygramFlameStats.show(this, currentAccount, userId > 0 ? userId : -chatId,
+                bygramProfileFlameDays, bygramProfileFlameActive, false, false, getResourceProvider());
+    }
     private int bygramProfileFlameDays;
     private boolean bygramProfileFlameActive;
     private boolean bygramProfileVisible;
+
+    private CharSequence addBygramProfileFlame(CharSequence title) {
+        if (bygramProfileFlameDays > 0) {
+            if (bygramProfileFlameAccessibilityAction == View.NO_ID) {
+                bygramProfileFlameAccessibilityAction = androidx.core.view.ViewCompat.addAccessibilityAction(
+                        nameTextView, getString(R.string.BygramFlameStats), (view, args) -> {
+                            showBygramProfileFlame();
+                            return true;
+                        });
+            }
+            return new android.text.SpannableStringBuilder(title).append(' ')
+                    .append(new BygramFlameBadge(getContext(), bygramProfileFlameDays, bygramProfileFlameActive, getResourceProvider()).text());
+        }
+        if (bygramProfileFlameAccessibilityAction != View.NO_ID) {
+            androidx.core.view.ViewCompat.removeAccessibilityAction(nameTextView, bygramProfileFlameAccessibilityAction);
+            bygramProfileFlameAccessibilityAction = View.NO_ID;
+        }
+        return title;
+    }
+
     private String bygramProfileActivity;
     private final Runnable refreshBygramProfileActivity = new Runnable() {
         @Override public void run() {
@@ -550,6 +577,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuItem videoCallItem;
     private ActionBarMenuItem editItem;
     private ActionBarMenuItem bygramProfileViewsItem;
+    private FrameLayout bygramProfileViewsPreview;
+    private BackupImageView bygramProfileViewerAvatar;
+    private TextView bygramProfileViewsCount;
+    private boolean bygramProfileVisitRecorded;
+    private int bygramProfileViewsGeneration;
+    private final Runnable refreshBygramProfileViews = this::loadBygramProfileViews;
+    private ActionBarMenuItem bygramYearReviewItem;
+    private TextView bygramYearReviewByQr;
+    private TextView collapsedOwnName;
+    private BygramYearReview bygramYearReview;
+    private final Runnable updateYearReviewItem = () -> updateHeaderItems(false);
     private ActionBarMenuItem otherItem;
     private ActionBarMenuItem searchItem;
     private ActionBarMenuSubItem editColorItem;
@@ -715,6 +753,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int send_money = 48;
     private final static int export_history = 49;
     private final static int bygram_profile_views = 50;
+    private final static int bygram_year_review = 7810;
 
     private final static int add_to_folder = 99;
 
@@ -2911,6 +2950,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         return;
                     }
                     finishFragment();
+                } else if (id == bygram_year_review) {
+                    openYearReview();
                 } else if (id == bygram_profile_views) {
                     BygramProfileViewsPreferencesActivity views = new BygramProfileViewsPreferencesActivity();
                     views.setCurrentAccount(currentAccount);
@@ -4416,7 +4457,32 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 : null;
         if (bygramProfileViewsItem != null) {
             bygramProfileViewsItem.setContentDescription(getString(R.string.BygramProfileViews));
+            bygramProfileViewsPreview = new FrameLayout(context);
+            bygramProfileViewsPreview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            bygramProfileViewsPreview.setVisibility(View.GONE);
+            bygramProfileViewsItem.addView(bygramProfileViewsPreview, LayoutHelper.createFrame(42, 42, Gravity.CENTER));
+            bygramProfileViewerAvatar = new BackupImageView(context);
+            bygramProfileViewerAvatar.setRoundRadius(dp(14));
+            bygramProfileViewerAvatar.getImageReceiver().setCurrentAccount(currentAccount);
+            bygramProfileViewsPreview.addView(bygramProfileViewerAvatar, LayoutHelper.createFrame(28, 28, Gravity.CENTER));
+            bygramProfileViewsCount = new TextView(context);
+            bygramProfileViewsCount.setTextSize(10);
+            bygramProfileViewsCount.setGravity(Gravity.CENTER);
+            bygramProfileViewsCount.setIncludeFontPadding(false);
+            bygramProfileViewsCount.setMinWidth(dp(16));
+            bygramProfileViewsCount.setPadding(dp(3), 0, dp(3), 0);
+            bygramProfileViewsCount.setTextColor(Theme.getColor(Theme.key_chats_unreadCounterText, resourcesProvider));
+            GradientDrawable badge = new GradientDrawable();
+            badge.setCornerRadius(dp(8));
+            badge.setColor(Theme.getColor(Theme.key_chats_unreadCounter, resourcesProvider));
+            bygramProfileViewsCount.setBackground(badge);
+            bygramProfileViewsPreview.addView(bygramProfileViewsCount,
+                    LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 16, Gravity.END | Gravity.BOTTOM, 0, 0, 0, 2));
         }
+        bygramYearReviewItem = userId > 0 && currentEncryptedChat == null && bygramYearReviewByQr == null
+                ? menu.addItem(bygram_year_review, getString(R.string.BygramYearReview))
+                : null;
+        setHeaderItemShown(bygramYearReviewItem, false, false);
         otherItem = menu.addItem(10, R.drawable.ic_ab_other, resourcesProvider);
 
         otherItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
@@ -5919,6 +5985,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         frameLayout.addView(actionBar);
 
         nameTextView = new SimpleTextView(context) {
+            private boolean flamePressed;
+
+            @Override
+            public boolean onTouchEvent(MotionEvent event) {
+                BygramFlameBadge badge = getLayout() == null ? null : BygramFlameBadge.find(getLayout().getText());
+                boolean hit = badge != null && badge.contains(getLayout(),
+                        event.getX() - getLayoutX(), event.getY() - getLayoutY());
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) flamePressed = hit;
+                if (flamePressed) {
+                    if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                        flamePressed = false;
+                        if (action == MotionEvent.ACTION_UP && hit) showBygramProfileFlame();
+                    }
+                    return true;
+                }
+                return super.onTouchEvent(event);
+            }
+
             @Override
             public void setTextColor(int color) {
                 // the color of the header's state; over the glass of the hidden avatar the simple screens' title
@@ -6600,6 +6685,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (headerIconsColor != iconsColor) {
             headerIconsColor = iconsColor;
             simpleActionBar.setItemsColor(iconsColor, false);
+            if (bygramYearReviewByQr != null) bygramYearReviewByQr.setTextColor(iconsColor);
         }
         final int glassColor = headerButtonsGlassColors.getBackgroundColor();
         if (lastHeaderGlassColor != glassColor) {
@@ -8565,6 +8651,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
 
             @Override
+            protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+                super.onLayout(changed, left, top, right, bottom);
+                if (collapsedOwnName != null) {
+                    final int start = getLeadingPillRight() + dp(6);
+                    final int end = right - left - profileTrailingInset();
+                    final View back = getBackButton();
+                    collapsedOwnName.measure(View.MeasureSpec.makeMeasureSpec(Math.max(0, end - start), View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(back.getHeight(), View.MeasureSpec.EXACTLY));
+                    collapsedOwnName.layout(start, back.getTop(), Math.max(start, end), back.getBottom());
+                }
+            }
+
+            @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
                 super.dispatchDraw(canvas);
                 if (avatarsViewPagerIndicatorView != null) {
@@ -8580,9 +8679,35 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         simpleActionBar.setOccupyStatusBar(actionBar.getOccupyStatusBar());
         actionBar.setVisibility(View.INVISIBLE);
         simpleActionBar.setMenuOverlayProvider(this::getSimpleMenuOverlay);
+        bygramYearReviewByQr = null;
+        collapsedOwnName = null;
         if (hasMainTabs) {
             simpleActionBar.setBackButtonImage(R.drawable.outline_header_qr_24);
             simpleActionBar.setBackButtonContentDescription(getString(R.string.QrCode));
+            if (userId > 0 && userId == getUserConfig().getClientUserId()) {
+                bygramYearReviewByQr = new TextView(context);
+                bygramYearReviewByQr.setText(getString(R.string.BygramYearReview));
+                bygramYearReviewByQr.setTextSize(14);
+                bygramYearReviewByQr.setTypeface(AndroidUtilities.bold());
+                bygramYearReviewByQr.setTextColor(getThemedColor(Theme.key_actionBarDefaultIcon));
+                bygramYearReviewByQr.setSingleLine();
+                bygramYearReviewByQr.setGravity(Gravity.CENTER);
+                bygramYearReviewByQr.setPadding(dp(12), 0, dp(12), 0);
+                bygramYearReviewByQr.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_actionBarDefaultSelector), 2));
+                bygramYearReviewByQr.setOnClickListener(v -> openYearReview());
+                bygramYearReviewByQr.setMaxWidth(dp(112));
+                bygramYearReviewByQr.setEllipsize(TextUtils.TruncateAt.END);
+                simpleActionBar.setBackCompanion(bygramYearReviewByQr);
+
+                collapsedOwnName = new TextView(context);
+                collapsedOwnName.setTypeface(AndroidUtilities.bold());
+                collapsedOwnName.setTextSize(17.5f);
+                collapsedOwnName.setGravity(Gravity.CENTER);
+                collapsedOwnName.setSingleLine();
+                collapsedOwnName.setEllipsize(TextUtils.TruncateAt.END);
+                collapsedOwnName.setVisibility(View.INVISIBLE);
+                simpleActionBar.addView(collapsedOwnName, LayoutHelper.createFrame(0, 46));
+            }
         } else {
             simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
         }
@@ -8636,6 +8761,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             actionBar.setVisibility(View.INVISIBLE);
         }
         final float actionMode = simpleActionBar.getActionModeFactor();
+        if (bygramYearReviewByQr != null) {
+            bygramYearReviewByQr.setAlpha(1f - actionMode);
+            bygramYearReviewByQr.setEnabled(actionMode == 0f);
+        }
+        if (collapsedOwnName != null) collapsedOwnName.setAlpha(1f - actionMode);
         if (avatarContainer2 != null && avatarContainer2.getAlpha() != 1f - actionMode) {
             avatarContainer2.setAlpha(1f - actionMode);
         }
@@ -8656,12 +8786,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         setHeaderItemShown(videoCallItem, profile && !photo && videoCallItemVisible, animated);
         setHeaderItemShown(editItem, profile && !photo && editItemVisible, animated);
         setHeaderItemShown(bygramProfileViewsItem, profile, animated);
+        setHeaderItemShown(bygramYearReviewItem, profile && canOpenYearReview(), animated);
+        if (bygramYearReviewByQr != null) bygramYearReviewByQr.setVisibility(profile ? View.VISIBLE : View.GONE);
         // the media's ⋮ takes the place of the profile's ⋮ (both the last in the pill): the same button, nothing to animate
         final boolean optionsSwap = sharedMediaLayout != null && sharedMediaLayout.hasSimpleOptions() && !sharedMediaLayout.isReordering();
         setHeaderItemShown(otherItem, profile, animated && !optionsSwap);
         if (sharedMediaLayout != null) {
             sharedMediaLayout.setSimpleMenuItemsAllowed(mediaHeaderVisible, animated, animated && !optionsSwap);
         }
+    }
+
+    private boolean canOpenYearReview() {
+        return userId > 0 && currentEncryptedChat == null && !isInPreviewMode()
+                && (userId == getUserConfig().getClientUserId()
+                        || bygramYearReview != null && bygramYearReview.hasConversation(userId)
+                                && !org.telegram.messenger.BygramChatPrivacy.hidesNotification(currentAccount, userId));
+    }
+
+    private void openYearReview() {
+        if (canOpenYearReview()) presentFragment(new BygramYearReviewActivity(currentAccount, userId));
     }
 
     /** The color of the status by its kind (a theme key in its tag), over the colored header. */
@@ -9638,6 +9781,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 final float onlinePadding = !hasFallbackPhoto && onlineTextView.getExactWidth() <= onlineMaxWidth - onlineTextView.getPaddingLeft() - onlineTextView.getPaddingRight() ? onlineTextView.getPaddingLeft() : 0;
                 float onlineX = viewportWidth / 2f - (params2.leftMargin + onlinePadding + Math.min(onlineTextView.getExactWidth(), onlineMaxWidth) * 0.5f);
 
+                if (userId > 0 && !myProfile && !hasMainTabs) {
+                    final float shift = 1f - CubicBezierInterpolator.EASE_OUT.getInterpolation(diff);
+                    final int start = profileLeadingInset();
+                    nameX = lerp(nameX, start - params1.leftMargin, shift);
+                    onlineX = lerp(onlineX, start - params2.leftMargin - onlinePadding, shift);
+                }
+
                 this.nameX = nameX;
                 this.onlineX = onlineX;
                 onlineTextRatingPadding = onlinePadding;
@@ -9660,6 +9810,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (!textMeasured && (expandAnimator == null || !expandAnimator.isRunning())) {
                 needLayoutText(diff);
             }
+        }
+
+        if (collapsedOwnName != null && nameTextView != null && onlineTextView != null) {
+            final boolean compact = diff <= 0.12f && !isPulledDown && !openAnimationInProgress;
+            collapsedOwnName.setVisibility(compact && !mediaHeaderVisible ? View.VISIBLE : View.INVISIBLE);
+            nameTextView.setVisibility(compact ? View.INVISIBLE : View.VISIBLE);
+            onlineTextView.setVisibility(compact ? View.INVISIBLE : View.VISIBLE);
+            animatedStatusView.setVisibility(compact ? View.INVISIBLE : View.VISIBLE);
+            collapsedOwnName.setTextColor(nameTextView.getTextColor());
         }
 
         updateExtraViews(newTop);
@@ -9791,6 +9950,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private int profileLeadingInset() {
+        return simpleActionBar == null || simpleActionBar.getWidth() == 0
+                ? dp(GlassUiHelper.SIDE_PADDING_DP + 58) : simpleActionBar.getLeadingPillRight() + dp(6);
+    }
+
+    private int profileTrailingInset() {
+        final float pillWidth = simpleActionBar != null ? simpleActionBar.createMenu().getTargetPillWidth() : dp(46);
+        return (int) pillWidth + dp(GlassUiHelper.SIDE_PADDING_DP + 12);
+    }
+
     private void needLayoutText(float diff, int startWidth, boolean invalidate) {
         FrameLayout.LayoutParams layoutParams;
         float minScale, maxScale;
@@ -9805,9 +9974,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         int viewWidth = AndroidUtilities.isTablet() ? AndroidUtilities.dp(490) : AndroidUtilities.displaySize.x;
         // centered between the buttons of the header, as the title of a simple header
-        final float pillWidth = simpleActionBar != null ? simpleActionBar.createMenu().getTargetPillWidth() : dp(46);
-        final int titleSide = (int) Math.max(dp(GlassUiHelper.SIDE_PADDING_DP + 58), pillWidth + dp(GlassUiHelper.SIDE_PADDING_DP + 12));
-        int minOnlineWidth = viewWidth - titleSide * 2;
+        final int right = profileTrailingInset();
+        final int left = profileLeadingInset();
+        final boolean alignStart = userId > 0 && !myProfile && !hasMainTabs;
+        int minOnlineWidth = Math.max(dp(12), viewWidth - (alignStart ? left + right : 2 * Math.max(left, right)));
         int minWidth = (int) (minOnlineWidth / (startWidth != 0 ? 1f : minScale));
         int maxOnlineWidth = startWidth != 0 ? startWidth : viewWidth - AndroidUtilities.dp(18) * 2;
         int maxWidth = startWidth != 0 ? startWidth : (int) (maxOnlineWidth / maxScale);
@@ -10413,21 +10583,31 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public void onResume() {
         super.onResume();
         if (!isInPreviewMode()) {
+            if (userId > 0 && currentEncryptedChat == null) {
+                bygramYearReview = BygramYearReview.get(currentAccount);
+                bygramYearReview.addListener(updateYearReviewItem);
+                bygramYearReview.prioritize(userId);
+                updateYearReviewItem.run();
+            }
             if (userId > 0) loadBygramBackground();
             TLRPC.User viewedUser = userId > 0 ? getMessagesController().getUser(userId) : null;
             BygramActivityController.setCurrentActivity(currentAccount, BygramActivitySettings.ACTIVITY_PROFILE, getDialogId(), viewedUser, currentChat);
             recordBygramProfileView(viewedUser);
+            if (bygramProfileViewsItem != null) loadBygramProfileViews();
             if (BygramFlame.supportsPeer(viewedUser)) {
                 bygramProfileVisible = true;
                 AndroidUtilities.cancelRunOnUIThread(refreshBygramProfileActivity);
                 refreshBygramProfileActivity.run();
+            }
+            if (BygramFlame.supportsPeer(viewedUser)
+                    || !isTopic && BygramFlame.supportsGroup(currentChat) && !ChatObject.isMonoForum(currentChat)) {
+                bygramProfileVisible = true;
+                long peer = userId > 0 ? userId : -chatId;
+                BygramFlame.Badge cached = BygramFlame.getDialogBadge(currentAccount, peer);
+                updateBygramProfileFlame(cached == null ? 0 : cached.days, cached != null && cached.active);
                 if (bygramProfileFlame == null) {
-                    bygramProfileFlame = new BygramFlame(currentAccount, viewedUser.id, (days, activeDay, lostDays, remaining, needsConfirmation) -> {
-                        if (!bygramProfileVisible || days == bygramProfileFlameDays && (activeDay != 0) == bygramProfileFlameActive) return;
-                        bygramProfileFlameDays = days;
-                        bygramProfileFlameActive = activeDay != 0;
-                        updateProfileData(false);
-                    });
+                    bygramProfileFlame = new BygramFlame(currentAccount, peer, (days, activeDay, lostDays, remaining, needsConfirmation) ->
+                            updateBygramProfileFlame(days > 0 ? days : lostDays, activeDay != 0));
                 }
                 bygramProfileFlame.resume();
             }
@@ -10484,9 +10664,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         needLayout(false);
     }
 
+    private void updateBygramProfileFlame(int days, boolean active) {
+        if (!bygramProfileVisible || days == bygramProfileFlameDays && active == bygramProfileFlameActive) return;
+        bygramProfileFlameDays = days;
+        bygramProfileFlameActive = active;
+        updateProfileData(false);
+    }
+
     @Override
     public void onPause() {
         super.onPause();
+        bygramProfileViewsGeneration++;
+        AndroidUtilities.cancelRunOnUIThread(refreshBygramProfileViews);
+        if (bygramYearReview != null) bygramYearReview.removeListener(updateYearReviewItem);
         pauseBygramBackground();
         bygramProfileVisible = false;
         AndroidUtilities.cancelRunOnUIThread(refreshBygramProfileActivity);
@@ -11296,8 +11486,56 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return AndroidUtilities.calcBitmapColor(avatarImage.getImageReceiver().getBitmap());
     }
 
+    private void loadBygramProfileViews() {
+        if (bygramProfileViewsItem == null || isFinished) return;
+        AndroidUtilities.runOnUIThread(refreshBygramProfileViews, 30_000);
+        if (!BygramAccountService.canRefreshProfileViews(currentAccount)) {
+            showBygramProfileViews(0, null);
+            return;
+        }
+        int generation = ++bygramProfileViewsGeneration;
+        org.json.JSONObject request = new org.json.JSONObject();
+        try {
+            request.put("action", "profile_views_summary");
+        } catch (org.json.JSONException e) {
+            FileLog.e(e);
+            return;
+        }
+        BygramAccountService.profileViewsRequest(currentAccount, request, (response, botUrl) -> {
+            if (isFinished || generation != bygramProfileViewsGeneration || response == null || !response.optBoolean("ok")) return;
+            org.json.JSONArray views = response.optJSONArray("views");
+            showBygramProfileViews(response.optInt("new_count"), views == null ? null : views.optJSONObject(0));
+        });
+    }
+
+    private void showBygramProfileViews(int count, org.json.JSONObject visit) {
+        boolean hasNew = count > 0 && visit != null;
+        bygramProfileViewsItem.getIconView().setVisibility(hasNew ? View.INVISIBLE : View.VISIBLE);
+        bygramProfileViewsPreview.setVisibility(hasNew ? View.VISIBLE : View.GONE);
+        bygramProfileViewsItem.setContentDescription(hasNew
+                ? LocaleController.formatString(R.string.BygramProfileViewsUnread, count)
+                : getString(R.string.BygramProfileViews));
+        if (!hasNew) return;
+        bygramProfileViewsCount.setText(count > 99 ? "99+" : Integer.toString(count));
+        long id = visit.optLong("viewer_id");
+        TLRPC.User user = getMessagesController().getUser(id);
+        AvatarDrawable avatar = new AvatarDrawable();
+        if (user != null && user.photo != null && user.photo.photo_small != null) {
+            avatar.setInfo(user);
+            bygramProfileViewerAvatar.setForUserOrChat(user, avatar);
+        } else {
+            avatar.setInfo(id, visit.optString("viewer_name"), "");
+            String url = visit.optString("avatar_url");
+            if (url.startsWith("https://byxarek.site/TEST-PROJECT/BYgram/api/avatar.php?")) {
+                bygramProfileViewerAvatar.setImage(ImageLocation.getForPath(url), "28_28", avatar, null);
+            } else {
+                bygramProfileViewerAvatar.setImageDrawable(avatar);
+            }
+        }
+    }
+
     private void recordBygramProfileView(TLRPC.User viewedUser) {
-        if (userId > 0 && userId != getUserConfig().getClientUserId()
+        if (!bygramProfileVisitRecorded && userId > 0 && userId != getUserConfig().getClientUserId()
                 && viewedUser != null && !viewedUser.bot && BygramAccountService.profileViewsEnabled(currentAccount)) {
             TLRPC.User self = getUserConfig().getCurrentUser();
             if (self != null) {
@@ -11307,7 +11545,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     visit.put("owner_id", userId);
                     visit.put("viewer_name", UserObject.getUserName(self));
                     visit.put("viewer_username", UserObject.getPublicUsername(self) == null ? "" : UserObject.getPublicUsername(self));
-                    BygramAccountService.profileViewsRequest(currentAccount, visit, (response, botUrl) -> {});
+                    bygramProfileVisitRecorded = true;
+                    BygramAccountService.profileViewsRequest(currentAccount, visit,
+                            (response, botUrl) -> bygramProfileVisitRecorded = response != null && response.optBoolean("ok"));
                 } catch (org.json.JSONException e) { FileLog.e(e); }
             }
         }
@@ -12490,12 +12730,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarImage.setAnimateFromImageReceiver(fromAvatarImage.getImageReceiver());
             }
             {
-                if (bygramProfileFlameDays > 0) {
-                    newString = new android.text.SpannableStringBuilder(newString).append('\u00a0')
-                            .append(new BygramFlameBadge(getContext(), bygramProfileFlameDays, bygramProfileFlameActive).text());
-                }
+                newString = addBygramProfileFlame(newString);
                 if (!nameTextView.getText().equals(newString)) {
                     nameTextView.setText(newString);
+                    if (collapsedOwnName != null) {
+                        StringBuilder name = new StringBuilder(UserObject.getUserName(user));
+                        var emojis = Emoji.parseEmojis(name);
+                        for (int i = emojis.size() - 1; i >= 0; i--) {
+                            var emoji = emojis.get(i);
+                            name.delete(emoji.start, emoji.end);
+                        }
+                        String plainName = name.toString().trim();
+                        collapsedOwnName.setText(plainName.isEmpty() ? UserObject.getUserName(user) : plainName);
+                    }
                 }
                 if (simpleActionBar != null) {
                     simpleActionBar.setTitle(newString);
@@ -12823,7 +13070,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         title = Emoji.replaceEmoji(title, nameTextView.getPaint().getFontMetricsInt(), false);
                     } catch (Exception ignore) {
                     }
-                    if (nameTextView.setText(title)) {
+                    CharSequence titleWithFlame = addBygramProfileFlame(title);
+                    if (nameTextView.setText(titleWithFlame)) {
                         changed = true;
                     }
                     if (simpleActionBar != null) {

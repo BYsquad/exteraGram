@@ -1,0 +1,52 @@
+Lv.5_frozen.png
+size:739,535
+filter:Linear,Linear
+body base
+bounds:381,261,260,272
+offsets:1,1,262,274
+brow L
+bounds:674,3,79,63
+offsets:1,1,82,65
+rotate:90
+brow R
+bounds:643,281,91,64
+offsets:1,1,93,66
+rotate:90
+cheek
+bounds:643,374,159,88
+offsets:1,1,161,90
+rotate:90
+eye L
+bounds:632,222,37,41
+offsets:1,1,39,43
+rotate:90
+eye R
+bounds:675,242,37,41
+offsets:1,1,39,43
+rotate:90
+eye white
+bounds:552,84,146,72
+offsets:1,1,148,74
+hair
+bounds:2,7,401,202
+offsets:1,1,403,204
+mouth
+bounds:525,217,105,42
+offsets:1,1,107,44
+shadow
+bounds:405,158,326,56
+offsets:13,10,352,80
+tong
+bounds:2,211,377,322
+offsets:1,1,379,324
+tong 1
+bounds:405,17,139,145
+offsets:0,6,141,151
+rotate:90
+tong 2
+bounds:552,2,80,120
+offsets:0,4,80,124
+rotate:90
+tong 3
+bounds:381,216,43,142
+rotate:90

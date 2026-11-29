@@ -1,13 +1,13 @@
 {
   "version": "13.2.2",
-  "version_code": "73079",
+  "version_code": "73099",
   "status": "Бета-версия (Debug)",
   "requirements": "Android 7.0+",
   "package": "com.bygram.mobile",
-  "apk_name": "BYgram-beta-13.2.2-73079-r8-07c5311.apk",
-  "size_bytes": 133071542,
-  "sha256": "07c531103a7d117e0c37dd58d6cebde56bde0a221e1b0e61969b66a07f874154",
-  "size": "126,9 МиБ",
-  "date": "2026-11-26",
-  "bygram_release": 8
+  "apk_name": "BYgram-beta-13.2.2-73099-r10-8051eaa.apk",
+  "size_bytes": 182516748,
+  "sha256": "8051eaacdce4470ab29aaf24caeb96b84c773f9dcc6c63c7365add86d3fdef33",
+  "size": "174,1 МиБ",
+  "date": "2026-11-29",
+  "bygram_release": 10
 }

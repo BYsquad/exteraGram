@@ -1,0 +1,62 @@
+lv5.png
+size:184,142
+filter:Linear,Linear
+scale:0.23
+arm L
+bounds:138,68,34,21
+rotate:90
+arm R
+bounds:138,104,36,18
+offsets:0,0,36,20
+rotate:90
+body B
+bounds:43,20,120,93
+rotate:90
+bottom 1
+bounds:2,16,124,39
+offsets:2,0,126,39
+rotate:90
+bottom 2
+bounds:133,5,13,7
+rotate:90
+eye L
+bounds:138,35,31,21
+rotate:90
+eye L shadow
+bounds:158,107,33,24
+rotate:90
+eye R
+bounds:43,2,29,16
+eye R shadow
+bounds:142,2,31,18
+rotate:90
+eyebrow L
+bounds:114,4,17,14
+eyebrow L shadow
+bounds:161,35,19,17
+rotate:90
+eyebrow R
+bounds:172,59,20,7
+rotate:90
+eyebrow R shadow
+bounds:161,56,23,9
+rotate:90
+leg L 1
+bounds:162,8,10,10
+leg L 2
+bounds:74,2,16,19
+rotate:90
+leg R
+bounds:161,81,24,20
+rotate:90
+mouth
+bounds:18,3,23,11
+tongue 1
+bounds:2,2,12,14
+rotate:90
+tongue 2
+bounds:162,20,13,6
+rotate:90
+tongue shadow
+bounds:95,2,16,17
+rotate:90

@@ -1,0 +1,52 @@
+lv2.png
+size:229,94
+filter:Linear,Linear
+scale:0.24
+arm L
+bounds:132,23,31,19
+rotate:90
+arm R
+bounds:111,21,33,19
+rotate:90
+body A
+bounds:2,12,107,80
+bottom 1
+bounds:111,56,116,36
+offsets:1,0,117,36
+bottom 2
+bounds:33,4,12,6
+eye L
+bounds:166,2,29,20
+eye L shadow
+bounds:153,24,30,22
+rotate:90
+eye R
+bounds:177,27,27,15
+rotate:90
+eye R shadow
+bounds:111,2,29,17
+eyebrow L
+bounds:2,2,12,8
+eyebrow L shadow
+bounds:197,2,14,10
+eyebrow R
+bounds:61,6,13,4
+eyebrow R shadow
+bounds:16,4,15,6
+leg L 1
+bounds:213,3,9,9
+leg L 2
+bounds:197,14,15,17
+leg R
+bounds:142,3,22,18
+mouth
+bounds:194,33,21,10
+rotate:90
+tongue 1
+bounds:214,24,11,13
+tongue 2
+bounds:47,4,12,6
+tongue shadow
+bounds:206,39,15,14
+offsets:0,0,15,15
+rotate:90

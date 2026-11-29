@@ -4594,6 +4594,7 @@ public class MessagesStorage extends BaseController {
                 }
                 if (messagesOnly == 0 || messagesOnly == 1) {
                     database.executeFast("DELETE FROM bygram_spy_messages WHERE uid = " + did).stepThis().dispose();
+                    BygramSpyMedia.remove(getUserConfig().getClientUserId(), did, 0);
                     bygramSpyOnlyDialogs.remove(did);
                 }
                 if (DialogObject.isEncryptedDialog(did) || messagesOnly == 2) {
@@ -4931,13 +4932,38 @@ public class MessagesStorage extends BaseController {
                 ArrayList<Pair<Long, Integer>> idsToDelete = new ArrayList<>();
                 ArrayList<TLRPC.Message> messages = new ArrayList<>();
                 ArrayList<TLRPC.Message> changedSavedMessages = null;
+                ArrayList<MessageObject> retained = new ArrayList<>();
+                boolean keep = BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_DELETED)
+                        && BygramSpyMode.isHistoryAllowed(currentAccount, dialogId);
+                boolean keepOwn = BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_OWN_DELETED);
+                if (mids.isEmpty()) return;
                 cursor = database.queryFinalized(String.format(Locale.US, "SELECT data, mid, date, uid, custom_params FROM messages_v2 WHERE mid IN (%s) AND uid = %d", TextUtils.join(",", mids), dialogId));
                 while (cursor.next()) {
                     NativeByteBuffer data = cursor.byteBufferValue(0);
                     if (data != null) {
                         TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                        message.readAttachPath(data, getUserConfig().clientUserId);
+                        if (message != null) message.readAttachPath(data, getUserConfig().clientUserId);
                         data.reuse();
+                        if (message == null) continue;
+                        if (keep && MessageObject.isSecretMedia(message)
+                                && (!message.out || keepOwn)
+                                && (message.media.photo != null && !(message.media.photo instanceof TLRPC.TL_photoEmpty)
+                                        || message.media.document != null && !(message.media.document instanceof TLRPC.TL_documentEmpty))) {
+                            message.id = cursor.intValue(1);
+                            message.date = cursor.intValue(2);
+                            message.dialog_id = dialogId;
+                            NativeByteBuffer params = cursor.byteBufferValue(4);
+                            if (params != null) {
+                                try {
+                                    MessageCustomParamsHelper.readLocalParams(message, params);
+                                } finally {
+                                    params.reuse();
+                                }
+                            }
+                            message.bygramDeleted = true;
+                            retained.add(new MessageObject(currentAccount, message, false, false));
+                            continue;
+                        }
                         if (message.media != null) {
                             if (!addFilesToDelete(message, filesToDelete, idsToDelete, namesToDelete, true)) {
                                 continue;
@@ -4963,6 +4989,13 @@ public class MessagesStorage extends BaseController {
                 }
                 cursor.dispose();
                 cursor = null;
+                for (MessageObject object : retained) {
+                    updateMessageCustomParamsInternal(dialogId, object.messageOwner);
+                }
+                if (!retained.isEmpty()) {
+                    AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(
+                            NotificationCenter.replaceMessagesObjects, dialogId, retained));
+                }
                 deleteFromDownloadQueue(idsToDelete, true);
                 if (!messages.isEmpty()) {
                     state = database.executeFast("REPLACE INTO messages_v2 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)");
@@ -5020,7 +5053,7 @@ public class MessagesStorage extends BaseController {
                         state.bindLong(16, MessageObject.getChannelId(message));
                         NativeByteBuffer customParams = MessageCustomParamsHelper.writeLocalParams(message);
                         if (customParams != null) {
-                            state.bindByteBuffer(16, customParams);
+                            state.bindByteBuffer(17, customParams);
                         } else {
                             state.bindNull(17);
                         }
@@ -6057,6 +6090,7 @@ public class MessagesStorage extends BaseController {
     }
 
     private void archiveBygramSpyMessage(long did, int mid, TLRPC.Message message) throws SQLiteException {
+        if (!message.bygramDeleted) return;
         database.executeFast("INSERT OR IGNORE INTO bygram_spy_messages (" + BYGRAM_SPY_COLUMNS + ") " +
                 "SELECT " + BYGRAM_SPY_COLUMNS + " FROM messages_v2 WHERE uid = " + did + " AND mid = " + mid +
                 " AND data IS NOT NULL").stepThis().dispose();
@@ -6073,7 +6107,38 @@ public class MessagesStorage extends BaseController {
             if (statement != null) statement.dispose();
             if (params != null) params.reuse();
         }
+        TLRPC.Message archived = readBygramArchivedMessage(did, mid);
+        BygramSpyMedia.preserve(getFileLoader(), currentAccount, did, mid, archived);
         refreshBygramSpyDialog(did);
+    }
+
+    private TLRPC.Message readBygramArchivedMessage(long dialogId, int messageId) throws SQLiteException {
+        SQLiteCursor cursor = database.queryFinalized(
+                "SELECT data FROM bygram_spy_messages WHERE uid = ? AND mid = ? AND saved = 1", dialogId, messageId);
+        try {
+            if (!cursor.next()) return null;
+            NativeByteBuffer data = cursor.byteBufferValue(0);
+            if (data == null) return null;
+            try {
+                TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                if (message != null) message.readAttachPath(data, getUserConfig().getClientUserId());
+                return message;
+            } finally {
+                data.reuse();
+            }
+        } finally {
+            cursor.dispose();
+        }
+    }
+
+    boolean hasSavedBygramMessage(long dialogId, int messageId) {
+        try {
+            return database != null && database.executeInt(
+                    "SELECT 1 FROM bygram_spy_messages WHERE uid = ? AND mid = ? AND saved = 1", dialogId, messageId) != null;
+        } catch (Exception error) {
+            checkSQLException(error);
+            return false;
+        }
     }
 
     private void stageBygramSpyArchive(String scope) throws SQLiteException {
@@ -6244,7 +6309,7 @@ public class MessagesStorage extends BaseController {
                             if (!message.messageOwner.out && did != getUserConfig().getClientUserId()
                                     && (message.messageOwner.ttl_period == 0 || (long) message.messageOwner.date
                                     + message.messageOwner.ttl_period > getConnectionsManager().getCurrentTime())) {
-                                getNotificationsController().notifyBygramDeletion(did, message.getId(), message.getTopicId(), false);
+                                getNotificationsController().notifyBygramDeletion(did, message.getId(), message.getTopicId(), false, BygramSpyMode.messageType(message.messageOwner));
                                 break;
                             }
                         }
@@ -6309,13 +6374,34 @@ public class MessagesStorage extends BaseController {
         AndroidUtilities.runOnUIThread(() -> getMessagesController().showBygramSpyDialog(dialog, message, user, chat));
     }
 
+    public void loadBygramYearDeletedCounts(long dialogId, int from, int until, Utilities.Callback<long[]> callback) {
+        storageQueue.postRunnable(() -> {
+            long[] counts = new long[2];
+            SQLiteCursor cursor = null;
+            try {
+                cursor = database.queryFinalized("SELECT out, COUNT(*) FROM bygram_spy_messages " +
+                        "WHERE uid = ? AND saved = 1 AND date >= ? AND date < ? GROUP BY out", dialogId, from, until);
+                while (cursor.next()) {
+                    counts[cursor.intValue(0) == 0 ? 1 : 0] += cursor.longValue(1);
+                }
+                AndroidUtilities.runOnUIThread(() -> callback.run(counts));
+            } catch (Exception e) {
+                checkSQLException(e);
+                AndroidUtilities.runOnUIThread(() -> callback.run(null));
+            } finally {
+                if (cursor != null) cursor.dispose();
+            }
+        });
+    }
+
     public void markMessageAsBygramDeleted(long dialogId, int messageId, boolean notify) {
         storageQueue.postRunnable(() -> {
             if (markMessageAsBygramDeletedInternal(dialogId, messageId) && notify) {
                 TLRPC.Message message = getMessageInternal(dialogId, messageId);
                 long topicId = message != null && DialogObject.isChatDialog(dialogId)
                         ? MessageObject.getTopicId(currentAccount, message, ChatObject.isForum(getChat(-dialogId))) : 0;
-                AndroidUtilities.runOnUIThread(() -> getNotificationsController().notifyBygramDeletion(dialogId, messageId, topicId, false));
+                AndroidUtilities.runOnUIThread(() -> getNotificationsController().notifyBygramDeletion(dialogId, messageId, topicId, false,
+                        message == null ? null : BygramSpyMode.messageType(message)));
             }
         });
     }
@@ -15508,8 +15594,13 @@ public class MessagesStorage extends BaseController {
                 String scope = dialogId == 0 ? "is_channel = 0" : "uid = " + dialogId;
                 String archivedIds = TextUtils.join(",", messages);
                 ArrayList<Long> archivedDialogs = new ArrayList<>();
-                cursor = database.queryFinalized("SELECT DISTINCT uid FROM bygram_spy_messages WHERE " + scope + " AND mid IN (" + archivedIds + ")");
-                while (cursor.next()) archivedDialogs.add(cursor.longValue(0));
+                cursor = database.queryFinalized("SELECT uid, mid FROM bygram_spy_messages WHERE " + scope + " AND mid IN (" + archivedIds + ")");
+                long owner = getUserConfig().getClientUserId();
+                while (cursor.next()) {
+                    long did = cursor.longValue(0);
+                    if (!archivedDialogs.contains(did)) archivedDialogs.add(did);
+                    BygramSpyMedia.remove(owner, did, cursor.intValue(1));
+                }
                 cursor.dispose();
                 cursor = null;
                 database.executeFast("DELETE FROM bygram_spy_messages WHERE " + scope + " AND mid IN (" + archivedIds + ")").stepThis().dispose();

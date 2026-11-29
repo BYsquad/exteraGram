@@ -110,33 +110,37 @@ import java.util.function.Consumer;
 
 public class NotificationsController extends BaseController implements NotificationCenter.NotificationCenterDelegate {
     public void notifyBygramDeletion(long dialogId, int messageId, long topicId, boolean wholeChat) {
+        notifyBygramDeletion(dialogId, messageId, topicId, wholeChat, null);
+    }
+
+    public void notifyBygramDeletion(long dialogId, int messageId, long topicId, boolean wholeChat, String messageType) {
         if (!BygramSpyMode.hasDeletionNotifications(currentAccount)
                 || !DialogObject.isUserDialog(dialogId) && !DialogObject.isChatDialog(dialogId)) return;
         TLRPC.Dialog dialog = getMessagesController().getDialog(dialogId);
         if (dialog == null) {
             getMessagesStorage().getDialogFolderId(dialogId, folderId -> {
-                if (folderId != 1) showBygramDeletion(dialogId, messageId, topicId, wholeChat);
+                if (folderId != 1) showBygramDeletion(dialogId, messageId, topicId, wholeChat, messageType);
             });
         } else if (dialog.folder_id != 1) {
-            showBygramDeletion(dialogId, messageId, topicId, wholeChat);
+            showBygramDeletion(dialogId, messageId, topicId, wholeChat, messageType);
         }
     }
 
-    private void showBygramDeletion(long dialogId, int messageId, long topicId, boolean wholeChat) {
+    private void showBygramDeletion(long dialogId, int messageId, long topicId, boolean wholeChat, String messageType) {
         TLObject peer = getMessagesController().getUserOrChat(dialogId);
         if (peer != null) {
-            showBygramDeletion(dialogId, messageId, topicId, wholeChat, peer);
+            showBygramDeletion(dialogId, messageId, topicId, wholeChat, peer, messageType);
         } else {
             MessagesStorage storage = getMessagesStorage();
             storage.getStorageQueue().postRunnable(() -> {
                 TLObject loadedPeer = DialogObject.isUserDialog(dialogId)
                         ? storage.getUser(dialogId) : storage.getChat(-dialogId);
-                AndroidUtilities.runOnUIThread(() -> showBygramDeletion(dialogId, messageId, topicId, wholeChat, loadedPeer));
+                AndroidUtilities.runOnUIThread(() -> showBygramDeletion(dialogId, messageId, topicId, wholeChat, loadedPeer, messageType));
             });
         }
     }
 
-    private void showBygramDeletion(long dialogId, int messageId, long topicId, boolean wholeChat, TLObject peer) {
+    private void showBygramDeletion(long dialogId, int messageId, long topicId, boolean wholeChat, TLObject peer, String messageType) {
         TLRPC.Dialog dialog = getMessagesController().getDialog(dialogId);
         if (dialog != null && dialog.folder_id == 1
                 || BygramChatPrivacy.hidesNotification(currentAccount, dialogId)) return;
@@ -171,9 +175,11 @@ public class NotificationsController extends BaseController implements Notificat
         android.app.PendingIntent pending = android.app.PendingIntent.getActivity(context, 0, intent,
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
         String name = DialogObject.getName(peer);
+        String body = LocaleController.formatString(wholeChat ? R.string.BygramSpyChatDeleted : type.message, name);
+        if (messageType != null) body = LocaleController.formatString(R.string.BygramSpyDeletionWithType, body, messageType);
         android.app.Notification notification = new androidx.core.app.NotificationCompat.Builder(context, type.channelId)
                 .setSmallIcon(R.drawable.notification).setContentTitle(title)
-                .setContentText(LocaleController.formatString(wholeChat ? R.string.BygramSpyChatDeleted : type.message, name))
+                .setContentText(body)
                 .setContentIntent(pending).setAutoCancel(true).setOnlyAlertOnce(true).build();
         try { manager.notify("bygram_spy_" + currentAccount + "_" + dialogId, wholeChat ? -1 : messageId, notification); }
         catch (SecurityException error) { FileLog.e(error); }

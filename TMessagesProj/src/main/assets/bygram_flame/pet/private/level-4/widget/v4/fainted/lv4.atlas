@@ -1,0 +1,60 @@
+lv4.png
+size:172,142
+filter:Linear,Linear
+scale:0.23
+arm L
+bounds:82,3,34,21
+arm R
+bounds:133,92,36,18
+offsets:0,0,36,20
+body B
+bounds:43,26,114,88
+offsets:0,0,115,89
+rotate:90
+bottom 1
+bounds:2,17,123,39
+offsets:2,0,125,39
+rotate:90
+bottom 2
+bounds:38,2,13,7
+rotate:90
+eye L
+bounds:118,3,30,21
+eye L shadow
+bounds:47,2,33,22
+eye R
+bounds:150,25,29,16
+rotate:90
+eye R shadow
+bounds:133,112,28,14
+offsets:0,1,28,15
+rotate:90
+eyebrow L
+bounds:133,76,14,14
+eyebrow L shadow
+bounds:2,2,17,13
+offsets:0,1,17,15
+eyebrow R
+bounds:150,56,19,8
+eyebrow R shadow
+bounds:150,132,20,8
+offsets:1,1,21,9
+leg L 1
+bounds:150,13,10,10
+leg L 2
+bounds:149,114,16,19
+rotate:90
+leg R
+bounds:150,66,24,19
+rotate:90
+mouth
+bounds:133,37,23,12
+rotate:90
+tongue 1
+bounds:133,62,12,14
+rotate:90
+tongue 2
+bounds:133,29,12,6
+offsets:0,1,13,7
+tongue shadow
+bounds:21,2,15,13

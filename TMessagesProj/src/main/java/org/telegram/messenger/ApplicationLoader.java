@@ -528,6 +528,10 @@ public class ApplicationLoader extends Application implements Provider {
                     FileLog.d("No valid " + getPushProvider().getLogTitle() + " APK found.");
                 }
                 SharedConfig.pushStringStatus = "__NO_GOOGLE_PLAY_SERVICES__";
+                if (getPushProvider().getPushType() == PushListenerController.PUSH_TYPE_FIREBASE) {
+                    android.util.Log.w("BYgramPush", "Google Play Services unavailable");
+                    ConnectionsManager.setFcmUnavailable(true);
+                }
                 PushListenerController.sendRegistrationToServer(getPushProvider().getPushType(), null);
             }
         }, 1000);
@@ -894,6 +898,7 @@ public class ApplicationLoader extends Application implements Provider {
 
     public void onResume() {
         BygramDeviceReporter.report();
+        BygramFlameReminderJob.schedule(applicationContext);
 
     }
 

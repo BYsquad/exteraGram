@@ -41,6 +41,15 @@ class RegDateController(val currentAccount: Int) {
 
     private val regDateCache = LruCache<Long, RegDateDTO>(256)
 
+    fun fetchLocalRegistrationDate(userId: Long, callback: Consumer<RegDateDTO?>) {
+        val date = telegramRegistrationMonth(userId) ?: regDateCache[userId]
+        if (date != null) {
+            callback.accept(limitByProfilePhotos(userId, date))
+        } else {
+            estimateLocally(userId, callback)
+        }
+    }
+
     fun fetchRegistrationDate(userId: Long, callback: Consumer<RegDateDTO?>) {
         val telegramMonth = telegramRegistrationMonth(userId)
         if (telegramMonth != null) {

@@ -126,6 +126,7 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.BygramActivityController;
 import org.telegram.messenger.BygramActivitySettings;
 import org.telegram.messenger.BygramFlame;
+import org.telegram.messenger.BygramGroupFlames;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
@@ -4655,6 +4656,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
                 } else if (view instanceof DialogCell && !actionBar.isActionModeShowed() && !rightSlidingDialogContainer.hasFragment()) {
                     DialogCell dialogCell = (DialogCell) view;
+                    if (dialogCell.isBygramFlameAt(x, y)) {
+                        long dialogId = dialogCell.getDialogId();
+                        BygramFlame.Badge badge = BygramFlame.getDialogBadge(currentAccount, dialogId);
+                        if (badge != null) {
+                            org.telegram.ui.Components.BygramFlameStats.show(DialogsActivity.this, currentAccount,
+                                    dialogId, badge.days, badge.active, false, false, getResourceProvider());
+                            return;
+                        }
+                    }
                     AndroidUtilities.rectTmp.set(
                             dialogCell.avatarImage.getImageX(), dialogCell.avatarImage.getImageY(),
                             dialogCell.avatarImage.getImageX2(), dialogCell.avatarImage.getImageY2()
@@ -7372,6 +7382,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final Runnable refreshBygramFlames = this::refreshBygramFlames;
 
     private void refreshBygramFlames() {
+        BygramGroupFlames.checkRecent(currentAccount);
         BygramFlame.loadDialogBadges(currentAccount, () -> {
             if (isPaused || viewPages == null) return;
             for (ViewPage page : viewPages) {
@@ -7390,6 +7401,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         super.onResume();
         AndroidUtilities.cancelRunOnUIThread(refreshBygramFlames);
         if (!onlySelect) {
+            updateVisibleRows(MessagesController.UPDATE_MASK_MESSAGE_TEXT, false);
             refreshBygramFlames();
             AndroidUtilities.cancelRunOnUIThread(refreshBygramActivity);
             AndroidUtilities.runOnUIThread(refreshBygramActivity, BygramActivityController.ACTIVITY_REFRESH_MS);

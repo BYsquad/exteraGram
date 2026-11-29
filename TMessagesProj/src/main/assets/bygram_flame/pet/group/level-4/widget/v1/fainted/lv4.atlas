@@ -1,0 +1,84 @@
+lv4.png
+size:269,110
+filter:Linear,Linear
+scale:0.18
+a1
+bounds:251,35,14,15
+offsets:1,0,15,15
+rotate:90
+a2
+bounds:99,2,20,20
+a3
+bounds:157,33,23,21
+a4
+bounds:209,35,19,19
+a5
+bounds:223,84,25,24
+b1
+bounds:251,15,14,18
+b2
+bounds:99,24,29,30
+b3
+bounds:121,2,19,20
+b4
+bounds:188,80,28,33
+rotate:90
+b5
+bounds:230,64,18,18
+body
+bounds:2,8,95,100
+body back
+bounds:99,56,89,22
+body shadow
+bounds:99,80,87,28
+c1
+bounds:130,32,25,22
+offsets:0,3,25,25
+c2
+bounds:250,66,18,17
+offsets:1,1,20,19
+rotate:90
+c3
+bounds:230,18,19,20
+eye lid L
+bounds:230,40,22,19
+rotate:90
+eye lid R
+bounds:142,7,23,13
+rotate:90
+eyebrow B L
+bounds:251,51,16,13
+eyebrow B R
+bounds:202,2,19,9
+rotate:90
+eyewhite L
+bounds:157,9,21,22
+eyewhite R
+bounds:182,35,25,19
+offsets:0,0,25,20
+foot R
+bounds:250,86,17,22
+offsets:0,0,17,24
+iris L
+bounds:207,24,9,9
+iris R
+bounds:258,3,10,9
+rotate:90
+leg L
+bounds:190,56,28,22
+offsets:0,0,28,23
+leg R
+bounds:180,2,20,19
+offsets:0,1,21,20
+mouth
+bounds:182,23,23,10
+mouth B
+bounds:213,2,18,11
+tongue A a
+bounds:246,2,10,11
+offsets:1,0,11,11
+tongue A b
+bounds:2,2,6,4
+tongue shadow
+bounds:233,2,11,14
+offsets:2,0,13,14

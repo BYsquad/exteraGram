@@ -1826,11 +1826,7 @@ public class PushListenerController {
                             .addOnCompleteListener(task -> {
                                 SharedConfig.pushStringGetTimeEnd = SystemClock.elapsedRealtime();
                                 if (!task.isSuccessful()) {
-                                    if (BuildVars.LOGS_ENABLED) {
-                                        FileLog.d("Failed to get regid");
-                                    }
-                                    SharedConfig.pushStringStatus = "__FIREBASE_FAILED__";
-                                    PushListenerController.sendRegistrationToServer(getPushType(), null);
+                                    onTokenUnavailable(task.getException());
                                     return;
                                 }
                                 String token = task.getResult();
@@ -1839,9 +1835,17 @@ public class PushListenerController {
                                 }
                             });
                 } catch (Throwable e) {
-                    FileLog.e(e);
+                    AndroidUtilities.runOnUIThread(() -> onTokenUnavailable(e));
                 }
             });
+        }
+
+        private void onTokenUnavailable(Throwable error) {
+            android.util.Log.w("BYgramPush", "FCM token unavailable: "
+                    + (error == null ? "unknown" : error.getClass().getSimpleName()));
+            SharedConfig.pushStringStatus = "__FIREBASE_FAILED__";
+            ConnectionsManager.setFcmUnavailable(true);
+            sendRegistrationToServer(getPushType(), null);
         }
 
         @Override

@@ -1347,6 +1347,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
     }
     private BygramFlame.Badge lastFlameBadge;
+    private org.telegram.messenger.BygramSystemNotices.Preview lastSystemNotice;
+
+    private org.telegram.messenger.BygramSystemNotices.Preview getBygramSystemNotice() {
+        return isDialogCell && !isTopic && currentDialogFolderId == 0 && currentDialogCommunityId == 0
+                && (DialogObject.isUserDialog(currentDialogId) || DialogObject.isChatDialog(currentDialogId))
+                ? org.telegram.messenger.BygramSystemNotices.preview(currentAccount, currentDialogId) : null;
+    }
     private boolean lastBygramBadge;
     private android.text.style.ImageSpan bygramNameBadge;
     private BygramBadgeDrawable pressedBygramNameBadge;
@@ -1365,7 +1372,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     private BygramFlame.Badge getBygramFlameBadge() {
-        return isDialogCell && DialogObject.isUserDialog(currentDialogId) && currentDialogFolderId == 0
+        return isDialogCell && (DialogObject.isUserDialog(currentDialogId) || BygramFlame.supportsGroup(chat))
+                && currentDialogFolderId == 0
                 ? BygramFlame.getDialogBadge(currentAccount, currentDialogId) : null;
     }
 
@@ -1377,7 +1385,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 || chat != null && BygramBadgeController.hasBadge(chat);
         if (isDialogCell) {
             BygramFlame.Badge flame = getBygramFlameBadge();
-            boolean bygramChanged = bygramFlameChanged(flame) || hasBygramBadge != lastBygramBadge || bygramNeedsLayout;
+            var notice = getBygramSystemNotice();
+            boolean bygramChanged = bygramFlameChanged(flame) || hasBygramBadge != lastBygramBadge || bygramNeedsLayout
+                    || !java.util.Objects.equals(lastSystemNotice, notice);
+            lastSystemNotice = notice;
             lastFlameBadge = flame;
             lastBygramBadge = hasBygramBadge;
             bygramNeedsLayout = false;
@@ -1388,6 +1399,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         } else {
             lastBygramBadge = hasBygramBadge;
             lastFlameBadge = null;
+            lastSystemNotice = null;
         }
 
         if (useForceThreeLines || SharedConfig.useThreeLinesLayout || true) {
@@ -2421,6 +2433,21 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
             }
 
+            var notice = lastSystemNotice;
+            int messageDate = Math.max(lastMessageDate, message == null ? 0 : message.messageOwner.date);
+            if (notice != null && !promoDialog && draftMessage == null && TextUtils.isEmpty(customMessage)
+                    && (notice.date() > messageDate || notice.date() == messageDate
+                    && message != null && notice.messageId() >= message.getId())) {
+                messageString = notice.text();
+                messageNameString = null;
+                hasNameInMessage = false;
+                currentMessagePaint = Theme.dialogs_messagePrintingPaint[paintIndex];
+                timeString = LocaleController.stringForMessageListDate(notice.date());
+                thumbsCount = 0;
+                drawCheck1 = drawCheck2 = drawClock = drawError = false;
+                drawForwardIcon = drawGiftIcon = false;
+            }
+
             if (isForChannelSubscriberCell) {
                 drawCheck1 = false;
                 drawCheck2 = false;
@@ -2646,7 +2673,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         bygramSuffix.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             if (lastFlameBadge != null) {
-                bygramSuffix.append(' ').append(new BygramFlameBadge(getContext(), lastFlameBadge.days, lastFlameBadge.active).text());
+                bygramSuffix.append(' ').append(new BygramFlameBadge(getContext(), lastFlameBadge.days,
+                        lastFlameBadge.active, resourcesProvider, this).text());
             }
             CharSequence nameStringFinal = nameString;
             if (nameLayoutEllipsizeByGradient) {
@@ -3881,6 +3909,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     }
                 }
 
+                if (!continueUpdate && (mask & MessagesController.UPDATE_MASK_MESSAGE_TEXT) != 0
+                        && !java.util.Objects.equals(lastSystemNotice, getBygramSystemNotice())) {
+                    continueUpdate = true;
+                }
                 if (!continueUpdate) {
                     if (invalidate) {
                         invalidate();
@@ -6598,6 +6630,15 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         boolean threeLines = useForceThreeLines || SharedConfig.useThreeLinesLayout;
         int top = dp(threeLines ? 10 : 14);
         return (!threeLines || isForumCell()) && hasTags() ? top - dp(isForumCell() ? 8 : 9) : top;
+    }
+
+    public boolean isBygramFlameAt(float x, float y) {
+        if (nameLayout == null || translationX != 0 || lastFlameBadge == null
+                || nameLayoutEllipsizeByGradient && !nameLayoutFits && (x < nameLeft || x >= nameLeft + nameWidth)) {
+            return false;
+        }
+        BygramFlameBadge badge = BygramFlameBadge.find(nameLayout.getText());
+        return badge != null && badge.contains(nameLayout, x - nameLeft - nameLayoutTranslateX, y - getNameTop());
     }
 
     private BygramBadgeDrawable bygramNameBadgeAt(float x, float y) {

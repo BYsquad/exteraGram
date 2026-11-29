@@ -3248,6 +3248,18 @@ public class ImageLoader {
                         }
                     }
 
+                    TLRPC.Message message = parentObject instanceof MessageObject object ? object.messageOwner
+                            : parentObject instanceof TLRPC.Message raw ? raw : null;
+                    File spyFile = BygramSpyMedia.find(currentAccount, message, url);
+                    if (spyFile == null && message != null && message.bygramDeleted && imageLocation.location != null) {
+                        TLRPC.MessageMedia media = MessageObject.getMedia(message);
+                        if (media instanceof TLRPC.TL_messageMediaPhoto && media.photo != null
+                                && imageLocation.photoId == media.photo.id) {
+                            spyFile = BygramSpyMedia.findPhoto(currentAccount, message, media.photo);
+                        }
+                    }
+                    if (spyFile != null) cacheFile = spyFile;
+
                     img.type = type;
                     img.key = key;
                     img.cacheType = cacheType;
@@ -3259,7 +3271,7 @@ public class ImageLoader {
                     if (imageLocation.imageType != 0) {
                         img.imageType = imageLocation.imageType;
                     }
-                    if (cacheType == 2) {
+                    if (cacheType == 2 && spyFile == null) {
                         img.encryptionKeyPath = new File(FileLoader.getInternalCacheDir(), url + ".enc.key");
                     }
                     img.addImageReceiver(imageReceiver, key, filter, type, guid);

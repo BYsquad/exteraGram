@@ -1,0 +1,76 @@
+lv2.png
+size:142,269
+filter:Linear,Linear
+scale:0.2
+body
+bounds:2,187,117,80
+body low
+bounds:2,35,150,43
+rotate:90
+eye lid L
+bounds:121,82,26,16
+rotate:90
+eye lid R
+bounds:112,64,26,16
+eyebrow B L
+bounds:74,35,22,16
+rotate:90
+eyebrow B R
+bounds:92,36,22,15
+rotate:90
+eyewhite L
+bounds:47,35,25,22
+eyewhite R
+bounds:86,60,24,21
+hair L 1
+bounds:47,59,43,37
+rotate:90
+hair L 1 shadow
+bounds:91,110,40,29
+offsets:1,1,42,31
+hair L 2
+bounds:109,35,15,18
+rotate:90
+hair M
+bounds:79,4,29,27
+rotate:90
+hair M shadow 1
+bounds:121,230,37,16
+offsets:1,1,39,18
+rotate:90
+hair M shadow 2
+bounds:129,32,11,18
+offsets:1,1,13,20
+hair R 1
+bounds:47,104,42,42
+hair R 1 shadow
+bounds:2,2,31,38
+offsets:1,1,33,40
+rotate:90
+hair R 2
+bounds:47,148,51,37
+hair R 2 shadow
+bounds:121,193,35,16
+offsets:1,1,37,18
+rotate:90
+hair back
+bounds:100,141,44,40
+rotate:90
+hair low
+bounds:91,83,28,25
+hair low shadow
+bounds:42,2,35,31
+offsets:1,1,37,33
+iris L
+bounds:124,20,10,10
+iris R
+bounds:121,8,9,9
+mouth A 2
+bounds:112,52,19,10
+tongue A a
+bounds:108,5,11,12
+offsets:1,0,12,12
+tongue A b
+bounds:121,187,7,4
+tongue shadow
+bounds:108,19,14,14

@@ -26,6 +26,12 @@ function rateLimit(PDO $pdo, string $key, int $limit): void {
     $q = $pdo->prepare('SELECT request_count FROM api_rate_limits WHERE rate_key=?'); $q->execute([$key]);
     if ((int) $q->fetchColumn() > $limit) { error_log('BYgram API rate_limit key=' . hash('sha256', $key)); jsonResponse(['ok' => false], 429); }
 }
+function markProfileVisits(PDO $pdo, int $ownerId, array $ids, string $column): void {
+    if (!$ids) return;
+    $marks = implode(',', array_fill(0, count($ids), '?'));
+    $pdo->prepare("UPDATE profile_views SET $column=UTC_TIMESTAMP() WHERE owner_id=? AND id IN ($marks) AND $column IS NULL")
+        ->execute([$ownerId, ...$ids]);
+}
 function token(): string { return rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='); }
 function accountLoginUrl(string $mode, string $activation): string {
     $adminUrl = (string) (appConfig()['admin_url'] ?? 'https://byxarek.site/TEST-PROJECT/BYgram/api/admin.php');
@@ -77,6 +83,18 @@ function replaceViewers(PDO $pdo, int $ownerId, array $viewers): void {
     foreach ($viewers as $viewerId => $permissions) $insert->execute([$ownerId, $viewerId, $permissions]);
 }
 
+function publicActivityPermissions(array $request): ?int {
+    $permissions = $request['public_permissions'] ?? null;
+    if ($permissions !== null && (!is_int($permissions) || $permissions < 0 || $permissions > 7)) {
+        jsonResponse(['ok' => false], 400);
+    }
+    return $permissions;
+}
+
+const ACTIVITY_AUDIENCE_JOINS = " LEFT JOIN activity_viewers v ON v.owner_id=a.owner_id AND v.viewer_id=?
+    LEFT JOIN app_settings p ON p.setting_key=CONCAT('activity_public_', a.owner_id)";
+const ACTIVITY_VISIBLE = 'a.expires_at>UTC_TIMESTAMP() AND (COALESCE(p.setting_value, v.permissions, 0) & a.activity_type)<>0';
+
 rateLimit($pdo, 'ip:' . $ip, 120);
 if ($action === 'device_seen' || $action === 'device_statistics_disable') {
     require __DIR__ . '/client-devices.php';
@@ -91,14 +109,13 @@ if ($action === 'device_seen' || $action === 'device_statistics_disable') {
 if ($action === 'statistics_set') {
     $userId = filter_var($request['user_id'] ?? null, FILTER_VALIDATE_INT);
     $enabled = $request['enabled'] ?? null;
-    if (!$userId || $userId < 1 || !is_bool($enabled)) jsonResponse(['ok' => false], 400);
+    $version = $request['settings_version'] ?? null;
+    if (!$userId || $userId < 1 || ($enabled === null && $version === null)
+        || ($enabled !== null && !is_bool($enabled))
+        || ($version !== null && (!is_int($version) || $version < 1))) jsonResponse(['ok' => false], 400);
     requireAccountSession($userId);
-    $key = 'metrics_optout_' . $userId;
-    if ($enabled) {
-        $pdo->prepare('DELETE FROM app_settings WHERE setting_key=?')->execute([$key]);
-    } else {
-        saveAppSetting($key, '1');
-    }
+    require __DIR__ . '/account-statistics.php';
+    reportAccountStatistics($pdo, $userId, $enabled, $version);
     jsonResponse(['ok' => true]);
 }
 $pdo->exec('DELETE FROM typing_nonces WHERE expires_at<UTC_TIMESTAMP()');
@@ -161,6 +178,7 @@ if (str_starts_with($action, 'profile_views_')) {
     if (!$userId || $userId < 1) jsonResponse(['ok' => false], 400);
     rateLimit($pdo, 'profile_views:' . $userId, 120);
     requireAccountSession($userId);
+    require __DIR__ . '/migrations/20261129_profile_visit_history.php';
     $pdo->prepare('DELETE FROM profile_views WHERE visited_at<UTC_TIMESTAMP()-INTERVAL 7 DAY')->execute();
     if ($action === 'profile_views_set') {
         if (!is_bool($request['enabled'] ?? null)) jsonResponse(['ok' => false], 400);
@@ -189,12 +207,26 @@ if (str_starts_with($action, 'profile_views_')) {
         $identity->execute([$userId]); $known = $identity->fetch();
         if ($known) {
             $name = mb_substr(trim((string) $known['first_name'] . ' ' . (string) $known['last_name']), 0, 128) ?: $name;
-            $username = (string) ($known['username'] ?? '');
+            $username = (string) ($known['username'] ?? $username);
         }
-        $pdo->prepare('INSERT INTO profile_views (owner_id,viewer_id,viewer_name,viewer_username,visited_at) VALUES (?,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE viewer_name=VALUES(viewer_name),viewer_username=VALUES(viewer_username),notified_at=IF(visited_at<UTC_TIMESTAMP()-INTERVAL 7 DAY,NULL,notified_at),seen_at=NULL,visited_at=UTC_TIMESTAMP()')->execute([$ownerId, $userId, $name, $username]);
-        jsonResponse(['ok' => true, 'recorded' => true]);
+        $insert = $pdo->prepare('INSERT INTO profile_views (owner_id,viewer_id,viewer_name,viewer_username,visited_at,notified_at)
+            SELECT o.telegram_id,v.telegram_id,?,?,UTC_TIMESTAMP(),
+                (SELECT MAX(p.notified_at) FROM profile_views p WHERE p.owner_id=o.telegram_id AND p.viewer_id=v.telegram_id)
+            FROM profile_view_settings o JOIN profile_view_settings v ON v.telegram_id=? AND v.enabled=1
+            WHERE o.telegram_id=? AND o.enabled=1');
+        $insert->execute([$name, $username, $userId, $ownerId]);
+        jsonResponse(['ok' => true, 'recorded' => $insert->rowCount() === 1]);
     }
     if ($action === 'profile_views_seen') {
+        if (array_key_exists('visit_ids', $request)) {
+            $ids = $request['visit_ids'];
+            if (!is_array($ids) || !array_is_list($ids) || count($ids) > 100
+                || array_filter($ids, static fn($id): bool => !is_int($id) || $id <= 0)) {
+                jsonResponse(['ok' => false], 400);
+            }
+            markProfileVisits($pdo, $userId, $ids, 'seen_at');
+            jsonResponse(['ok' => true]);
+        }
         $viewerId = filter_var($request['viewer_id'] ?? null, FILTER_VALIDATE_INT);
         if (!$viewerId || $viewerId < 1) jsonResponse(['ok' => false], 400);
         $pdo->prepare('UPDATE profile_views SET seen_at=UTC_TIMESTAMP() WHERE owner_id=? AND viewer_id=? AND seen_at IS NULL')->execute([$userId, $viewerId]);
@@ -205,13 +237,10 @@ if (str_starts_with($action, 'profile_views_')) {
         $extra = $action === 'profile_views_poll' ? ' AND v.notified_at IS NULL' : ($action === 'profile_views_summary' ? ' AND v.seen_at IS NULL' : '');
         $limit = $action === 'profile_views_summary' ? 1 : 100;
         $order = $action === 'profile_views_list' ? '(v.seen_at IS NULL) DESC,' : '';
-        $query = $pdo->prepare("SELECT v.viewer_id,v.viewer_name,v.viewer_username,TIMESTAMPDIFF(SECOND,'1970-01-01 00:00:00',v.visited_at) AS visited_at,(v.seen_at IS NULL) AS is_new FROM profile_views v JOIN profile_view_settings s ON s.telegram_id=v.viewer_id AND s.enabled=1 WHERE v.owner_id=? AND v.visited_at>=UTC_TIMESTAMP()-INTERVAL 7 DAY$extra ORDER BY $order v.visited_at DESC LIMIT $limit");
+        $query = $pdo->prepare("SELECT v.id AS visit_id,v.viewer_id,v.viewer_name,v.viewer_username,TIMESTAMPDIFF(SECOND,'1970-01-01 00:00:00',v.visited_at) AS visited_at,(v.seen_at IS NULL) AS is_new FROM profile_views v JOIN profile_view_settings s ON s.telegram_id=v.viewer_id AND s.enabled=1 WHERE v.owner_id=? AND v.visited_at>=UTC_TIMESTAMP()-INTERVAL 7 DAY$extra ORDER BY $order v.visited_at DESC,v.id DESC LIMIT $limit");
         $query->execute([$userId]); $views = $query->fetchAll();
-        if ($action === 'profile_views_list' && $views) {
-            $ids = array_column($views, 'viewer_id');
-            $marks = implode(',', array_fill(0, count($ids), '?'));
-            $pdo->prepare("UPDATE profile_views SET seen_at=UTC_TIMESTAMP() WHERE owner_id=? AND viewer_id IN ($marks) AND seen_at IS NULL")
-                ->execute(array_merge([$userId], $ids));
+        if ($action === 'profile_views_list' && ($request['defer_seen'] ?? false) !== true) {
+            markProfileVisits($pdo, $userId, array_column($views, 'visit_id'), 'seen_at');
         }
         $expires = time() + 3600;
         foreach ($views as &$view) {
@@ -220,10 +249,9 @@ if (str_starts_with($action, 'profile_views_')) {
             $view['avatar_url'] = "https://byxarek.site/TEST-PROJECT/BYgram/api/avatar.php?owner=$userId&viewer=$viewerId&expires=$expires&sig=$signature";
         }
         unset($view);
-        if ($action === 'profile_views_poll' && $views) {
-            $ids = array_column($views, 'viewer_id');
-            $marks = implode(',', array_fill(0, count($ids), '?'));
-            $pdo->prepare("UPDATE profile_views SET notified_at=UTC_TIMESTAMP() WHERE owner_id=? AND viewer_id IN ($marks)")->execute(array_merge([$userId], $ids));
+        if ($action === 'profile_views_poll') {
+            markProfileVisits($pdo, $userId, array_column($views, 'visit_id'), 'notified_at');
+            $views = array_values(array_column(array_reverse($views), null, 'viewer_id'));
         }
         if ($action === 'profile_views_summary') {
             $count = $pdo->prepare('SELECT COUNT(*) FROM profile_views v JOIN profile_view_settings s ON s.telegram_id=v.viewer_id AND s.enabled=1 WHERE v.owner_id=? AND v.seen_at IS NULL AND v.visited_at>=UTC_TIMESTAMP()-INTERVAL 7 DAY');
@@ -281,7 +309,7 @@ if ($action === 'profile_background_put') {
     $pdo->commit();
     jsonResponse(['ok' => true]);
 }
-if (in_array($action, ['flame_list', 'flame_get', 'flame_sync', 'flame_restore'], true)) {
+if (in_array($action, ['flame_list', 'flame_get', 'flame_sync', 'flame_restore', 'flame_rename', 'flame_group_prepare'], true)) {
     require __DIR__ . '/chat-flames.php';
     $idOptions = ['options' => ['min_range' => 1, 'max_range' => 0xffffffffff]];
     $userId = filter_var($request['user_id'] ?? null, FILTER_VALIDATE_INT, $idOptions);
@@ -289,8 +317,9 @@ if (in_array($action, ['flame_list', 'flame_get', 'flame_sync', 'flame_restore']
     if (!$userId || ($action !== 'flame_list' && (!$peerId || $peerId === $userId))) jsonResponse(['ok' => false], 400);
     requireAccountSession($userId);
     rateLimit($pdo, 'flame:' . $userId, 60);
-    if ($peerId < 0 && !flameGroupMember($peerId, ($request['supergroup'] ?? false) === true, $userId)) {
-        jsonResponse(['ok' => false, 'group_unavailable' => true], 403);
+    if ($action === 'flame_group_prepare') {
+        if ($peerId >= 0) jsonResponse(['ok' => false], 400);
+        jsonResponse(['ok' => true, 'connected' => true]);
     }
     try {
         jsonResponse($action === 'flame_list' ? chatFlameList($pdo, $userId) : chatFlameRequest($pdo, $userId, $peerId, $action, $request));
@@ -312,23 +341,48 @@ if ($action === 'update') {
     $peerId = (int) ($request['peer_id'] ?? 0);
     $peerKind = (int) ($request['peer_kind'] ?? 0);
     if (!in_array($type, [1, 2, 4], true) || !in_array($peerKind, [0, 1, 2, 3, 4], true) || ($type !== 1 && ($peerId === 0 || $name === ''))) jsonResponse(['ok' => false], 400);
+    $publicPermissions = publicActivityPermissions($request);
+    $publicKey = 'activity_public_' . $userId;
     $pdo->beginTransaction();
     $pdo->prepare('INSERT INTO chat_activity (owner_id,activity_type,peer_id,peer_name,peer_kind,expires_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP()+INTERVAL 60 SECOND) ON DUPLICATE KEY UPDATE activity_type=VALUES(activity_type),peer_id=VALUES(peer_id),peer_name=VALUES(peer_name),peer_kind=VALUES(peer_kind),expires_at=VALUES(expires_at)')
         ->execute([$userId, $type, $peerId === 0 ? null : $peerId, mb_substr($name, 0, 100), $peerKind]);
-    if (array_key_exists('viewers', $request)) replaceViewers($pdo, $userId, viewerPermissions($request['viewers']));
+    // An activity update must explicitly match the public audience saved for this account.
+    $savedPermissions = appSetting($publicKey);
+    if ($savedPermissions !== ($publicPermissions === null ? '' : (string) $publicPermissions)) {
+        $pdo->rollBack();
+        jsonResponse(['ok' => false], 409);
+    }
+    if (array_key_exists('viewers', $request) && $publicPermissions === null) {
+        replaceViewers($pdo, $userId, viewerPermissions($request['viewers']));
+    }
     $pdo->commit(); jsonResponse(['ok' => true]);
 }
-if ($action === 'viewers') { $pdo->beginTransaction(); replaceViewers($pdo, $userId, viewerPermissions($request['viewers'] ?? [])); $pdo->commit(); jsonResponse(['ok' => true]); }
+if ($action === 'viewers') {
+    $publicPermissions = publicActivityPermissions($request);
+    $viewers = $publicPermissions === null ? viewerPermissions($request['viewers'] ?? []) : [];
+    $publicKey = 'activity_public_' . $userId;
+    $pdo->beginTransaction();
+    // Serialize audience changes with updates and retire the status published under the previous audience.
+    $pdo->prepare('DELETE FROM chat_activity WHERE owner_id=?')->execute([$userId]);
+    if ($publicPermissions === null) {
+        $pdo->prepare('DELETE FROM app_settings WHERE setting_key=?')->execute([$publicKey]);
+    } else {
+        saveAppSetting($publicKey, (string) $publicPermissions);
+    }
+    replaceViewers($pdo, $userId, $viewers);
+    $pdo->commit();
+    jsonResponse(['ok' => true]);
+}
 if ($action === 'clear') { $pdo->prepare('DELETE FROM chat_activity WHERE owner_id=?')->execute([$userId]); jsonResponse(['ok' => true]); }
 if ($action === 'get') {
     $ownerId = filter_var($request['owner_id'] ?? null, FILTER_VALIDATE_INT);
-    $q = $pdo->prepare('SELECT a.peer_name FROM chat_activity a JOIN activity_viewers v ON v.owner_id=a.owner_id AND v.viewer_id=? WHERE a.owner_id=? AND a.activity_type=4 AND a.expires_at>UTC_TIMESTAMP() AND (v.permissions & 4)<>0');
+    $q = $pdo->prepare('SELECT a.peer_name FROM chat_activity a' . ACTIVITY_AUDIENCE_JOINS . ' WHERE a.owner_id=? AND a.activity_type=4 AND ' . ACTIVITY_VISIBLE);
     $q->execute([$userId, $ownerId ?: 0]); $name = $q->fetchColumn();
     jsonResponse($name === false ? ['ok' => true] : ['ok' => true, 'peer_name' => $name]);
 }
 if ($action === 'activity_get') {
     $ownerId = filter_var($request['owner_id'] ?? null, FILTER_VALIDATE_INT);
-    $q = $pdo->prepare('SELECT a.activity_type,a.peer_id,a.peer_name,a.peer_kind FROM chat_activity a JOIN activity_viewers v ON v.owner_id=a.owner_id AND v.viewer_id=? WHERE a.owner_id=? AND a.expires_at>UTC_TIMESTAMP() AND (v.permissions & a.activity_type)<>0');
+    $q = $pdo->prepare('SELECT a.activity_type,a.peer_id,a.peer_name,a.peer_kind FROM chat_activity a' . ACTIVITY_AUDIENCE_JOINS . ' WHERE a.owner_id=? AND ' . ACTIVITY_VISIBLE);
     $q->execute([$userId, $ownerId ?: 0]); $activity = $q->fetch();
     jsonResponse($activity === false ? ['ok' => true] : ['ok' => true] + $activity);
 }
@@ -336,7 +390,7 @@ if ($action === 'activities') {
     $ownerIds = viewerIds($request['owner_ids'] ?? []);
     if ($ownerIds === []) jsonResponse(['ok' => true, 'activities' => []]);
     $marks = implode(',', array_fill(0, count($ownerIds), '?'));
-    $q = $pdo->prepare("SELECT a.owner_id,a.activity_type,a.peer_id,a.peer_name,a.peer_kind FROM chat_activity a JOIN activity_viewers v ON v.owner_id=a.owner_id AND v.viewer_id=? WHERE a.owner_id IN ($marks) AND a.expires_at>UTC_TIMESTAMP() AND (v.permissions & a.activity_type)<>0");
+    $q = $pdo->prepare('SELECT a.owner_id,a.activity_type,a.peer_id,a.peer_name,a.peer_kind FROM chat_activity a' . ACTIVITY_AUDIENCE_JOINS . " WHERE a.owner_id IN ($marks) AND " . ACTIVITY_VISIBLE);
     $q->execute(array_merge([$userId], $ownerIds));
     jsonResponse(['ok' => true, 'activities' => $q->fetchAll()]);
 }

@@ -1,0 +1,172 @@
+dormant.png
+size:267,1032
+filter:Linear,Linear
+scale:0.21
+arm L
+bounds:212,71,14,22
+arm R
+bounds:252,991,11,19
+body low
+bounds:178,72,32,21
+offsets:0,0,32,24
+body up
+bounds:234,93,33,23
+offsets:0,10,33,33
+rotate:90
+eye high L 1
+bounds:103,3,15,15
+eye high L 2
+bounds:252,685,7,7
+eye high R 1
+bounds:120,2,15,15
+eye high R 2
+bounds:252,676,7,7
+eyewhite L
+bounds:103,56,36,37
+eyewhite R
+bounds:141,58,35,35
+face
+bounds:2,6,99,87
+flame_glow
+bounds:234,188,30,30
+offsets:5,4,40,42
+foot L
+bounds:141,35,21,21
+foot R
+bounds:178,48,22,25
+rotate:90
+hand L
+bounds:103,20,15,16
+rotate:90
+hand R
+bounds:252,1012,13,18
+offsets:1,0,14,18
+iris L
+bounds:234,158,28,31
+offsets:2,0,30,32
+rotate:90
+iris R
+bounds:234,128,28,30
+offsets:2,0,30,31
+rotate:90
+leg L
+bounds:123,38,16,16
+leg R
+bounds:103,37,18,17
+pupil L
+bounds:123,19,15,17
+pupil R
+bounds:137,2,14,15
+streak head fire resize 12FPS/streak head fire Resize_00
+bounds:2,916,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_01
+bounds:127,916,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_02
+bounds:2,800,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_03
+bounds:127,800,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_04
+bounds:2,684,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_05
+bounds:127,684,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_06
+bounds:2,568,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_07
+bounds:127,568,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_08
+bounds:2,452,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_09
+bounds:127,452,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_10
+bounds:2,336,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_11
+bounds:127,336,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_12
+bounds:2,220,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_13
+bounds:127,220,114,123
+offsets:0,1,114,124
+rotate:90
+streak head fire resize 12FPS/streak head fire Resize_14
+bounds:2,95,114,123
+offsets:0,1,114,124
+streak head fire resize 12FPS/streak head fire Resize_15
+bounds:118,95,114,123
+offsets:0,1,114,124
+streak small fire resize/streak small fire resize_00
+bounds:252,745,10,15
+offsets:1,0,11,17
+streak small fire resize/streak small fire resize_01
+bounds:252,728,10,15
+offsets:1,0,11,17
+streak small fire resize/streak small fire resize_02
+bounds:252,711,10,15
+offsets:1,0,11,17
+streak small fire resize/streak small fire resize_03
+bounds:252,694,10,15
+offsets:1,0,11,17
+streak small fire resize/streak small fire resize_04
+bounds:252,834,10,16
+offsets:1,0,11,17
+streak small fire resize/streak small fire resize_05
+bounds:252,973,11,16
+offsets:0,0,11,17
+streak small fire resize/streak small fire resize_06
+bounds:252,816,10,16
+offsets:1,0,11,17
+streak small fire resize/streak small fire resize_07
+bounds:252,955,11,16
+offsets:0,0,11,17
+streak small fire resize/streak small fire resize_08
+bounds:252,920,11,15
+offsets:0,0,11,17
+streak small fire resize/streak small fire resize_09
+bounds:252,903,11,15
+offsets:0,0,11,17
+streak small fire resize/streak small fire resize_10
+bounds:252,886,11,15
+offsets:0,0,11,17
+streak small fire resize/streak small fire resize_11
+bounds:252,869,11,15
+offsets:0,0,11,17
+streak small fire resize/streak small fire resize_12
+bounds:252,852,11,15
+offsets:0,0,11,17
+streak small fire resize/streak small fire resize_13
+bounds:252,798,10,16
+offsets:0,0,11,17
+streak small fire resize/streak small fire resize_14
+bounds:252,780,10,16
+offsets:0,0,11,17
+streak small fire resize/streak small fire resize_15
+bounds:252,762,10,16
+offsets:0,0,11,17
+streak small fire resize/streak small fire resize_16
+bounds:252,937,11,16
+offsets:0,0,11,17

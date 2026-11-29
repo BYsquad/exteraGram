@@ -1,0 +1,48 @@
+Lv.1_frozen.png
+size:697,397
+filter:Linear,Linear
+body
+bounds:259,104,282,291
+brow L
+bounds:2,4,93,63
+brow R
+bounds:293,6,96,60
+rotate:90
+cheek
+bounds:543,303,152,92
+chin
+bounds:585,54,226,109
+rotate:90
+eye L
+bounds:543,236,40,44
+eye R
+bounds:543,190,40,44
+eye white
+bounds:355,16,157,86
+hair 1
+bounds:97,2,82,97
+rotate:90
+hair 2
+bounds:514,27,75,69
+rotate:90
+hair 3
+bounds:196,7,77,74
+offsets:1,1,79,76
+rotate:90
+leaf
+bounds:60,86,309,197
+rotate:90
+mouth A
+bounds:272,5,97,19
+offsets:0,1,97,20
+rotate:90
+mouth B
+bounds:543,282,132,19
+offsets:1,1,133,20
+mouth C
+bounds:514,6,102,19
+offsets:0,1,102,20
+shadow
+bounds:2,69,326,56
+offsets:13,10,352,80
+rotate:90

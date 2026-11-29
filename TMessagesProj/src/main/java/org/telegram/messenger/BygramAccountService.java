@@ -1,5 +1,6 @@
 package org.telegram.messenger;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.ConnectionsManager;
@@ -291,16 +292,14 @@ public final class BygramAccountService {
         request(userId, data, true, callback::run);
     }
 
-    static void reportStatisticsPreference(long userId, boolean enabled, Utilities.Callback<Boolean> callback) {
-        sendRequest(userId, json("action", "statistics_set", "user_id", userId, "enabled", enabled), true,
-                response -> callback.run(response != null && response.optBoolean("ok")));
+    static void yearReviewRequest(long userId, JSONArray peers, Utilities.Callback<JSONObject> callback) {
+        request(userId, json("action", "chat_year_review", "user_id", userId, "peers", peers, "version", 2), true, callback::run);
     }
 
-    static void reportDevice(String deviceId, boolean enabled, String model, String version, int androidApi, Utilities.Callback<Boolean> callback) {
-        JSONObject data = enabled
-                ? json("action", "device_seen", "device_id", deviceId, "model", model, "version", version, "android_api", androidApi)
-                : json("action", "device_statistics_disable", "device_id", deviceId);
-        request(0, data, false, response -> callback.run(response != null && response.optBoolean("ok")));
+    static void reportStatistics(long userId, Boolean enabled, Integer settingsVersion, Utilities.Callback<Boolean> callback) {
+        sendRequest(userId, json("action", "statistics_set", "user_id", userId,
+                        "enabled", enabled, "settings_version", settingsVersion), true,
+                response -> callback.run(response != null && response.optBoolean("ok")));
     }
 
     public static void openAccountLogin(Context context, String url) {
@@ -351,7 +350,7 @@ public final class BygramAccountService {
             boolean backgroundRequest = action.startsWith("profile_background_");
             int status = 0;
             try {
-                URL url = new URL(ENDPOINT);
+                URL url = new URL("chat_year_review".equals(action) ? ENDPOINT + "chat-year-review.php" : ENDPOINT);
                 connection = (HttpURLConnection) url.openConnection();
                 boolean store = action.startsWith("store_");
                 if (store) connection.setInstanceFollowRedirects(false);

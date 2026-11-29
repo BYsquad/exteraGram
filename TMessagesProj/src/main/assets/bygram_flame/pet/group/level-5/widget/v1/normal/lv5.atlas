@@ -1,0 +1,138 @@
+Lv.5.png
+size:423,94
+filter:Linear,Linear
+scale:0.275
+arm L
+bounds:202,29,6,42
+rotate:90
+arm R
+bounds:158,28,7,42
+rotate:90
+body
+bounds:89,22,70,67
+rotate:90
+body front
+bounds:89,2,56,18
+brow L
+bounds:390,27,18,12
+offsets:0,2,18,14
+rotate:90
+brow L 2
+bounds:158,24,19,2
+brow R
+bounds:392,7,18,12
+offsets:0,1,18,13
+rotate:90
+brow R 2
+bounds:179,24,19,2
+cheek
+bounds:217,5,39,22
+eye L 1
+bounds:405,58,7,8
+rotate:90
+eye L 2
+bounds:406,20,10,12
+rotate:90
+eye L high 1
+bounds:202,24,3,4
+rotate:90
+eye L high 2
+bounds:370,47,7,6
+offsets:1,1,9,8
+eye R 1
+bounds:414,70,7,8
+eye R 2
+bounds:402,47,9,12
+rotate:90
+eye R high 1
+bounds:208,24,3,4
+rotate:90
+eye R high 2
+bounds:415,62,6,6
+offsets:1,1,8,8
+eye white
+bounds:203,66,38,26
+foot L
+bounds:353,47,15,6
+foot R
+bounds:388,58,15,7
+h 1
+bounds:194,3,19,21
+rotate:90
+h 10
+bounds:309,45,21,22
+h 11
+bounds:330,23,19,20
+h 12
+bounds:309,22,19,21
+h 12.5
+bounds:309,2,18,18
+h 13
+bounds:353,55,16,18
+h 14
+bounds:372,27,16,18
+h 15
+bounds:329,2,18,18
+h 16
+bounds:333,74,18,17
+rotate:90
+h 17
+bounds:349,2,20,19
+h 18
+bounds:332,47,19,20
+h 19
+bounds:351,26,19,19
+h 2
+bounds:284,66,23,26
+h 20
+bounds:203,40,31,24
+h 21
+bounds:258,4,29,23
+rotate:90
+h 3
+bounds:371,5,19,19
+offsets:0,1,19,20
+h 4
+bounds:352,75,17,17
+h 4.5
+bounds:371,76,15,16
+h 5
+bounds:147,2,18,20
+rotate:90
+h 6
+bounds:169,2,20,23
+rotate:90
+h 7
+bounds:371,58,15,16
+h 8
+bounds:404,32,13,13
+h 9
+bounds:284,38,23,26
+h bottom
+bounds:246,35,57,36
+offsets:0,3,57,41
+rotate:90
+hair F 01
+bounds:309,69,22,23
+hair F 02
+bounds:283,8,25,24
+offsets:1,0,26,24
+rotate:90
+hair main
+bounds:158,37,55,43
+rotate:90
+hand L
+bounds:402,80,12,16
+rotate:90
+hand R
+bounds:388,76,12,16
+leg L
+bounds:388,67,7,24
+rotate:90
+leg R
+bounds:236,38,8,26
+mouth
+bounds:379,47,21,9
+tong
+bounds:2,2,90,85
+rotate:90

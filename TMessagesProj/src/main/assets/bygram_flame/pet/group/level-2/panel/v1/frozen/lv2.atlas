@@ -1,0 +1,78 @@
+Lv.2_frozen.png
+size:1157,280
+filter:Linear,Linear
+body
+bounds:2,39,239,200
+offsets:1,1,241,202
+rotate:90
+brow L
+bounds:353,9,80,58
+offsets:1,1,82,60
+brow R
+bounds:270,5,81,58
+offsets:1,1,83,60
+cheek
+bounds:677,122,156,93
+offsets:1,1,158,95
+rotate:90
+chin
+bounds:204,65,213,79
+offsets:1,1,215,81
+rotate:90
+eye L
+bounds:1107,140,43,45
+eye R
+bounds:1107,93,43,45
+eye white
+bounds:772,122,156,84
+offsets:1,1,158,86
+rotate:90
+hair B1
+bounds:1073,7,48,72
+offsets:1,1,50,74
+hair B2
+bounds:982,178,81,100
+offsets:1,1,83,102
+hair B3
+bounds:1065,187,90,91
+offsets:1,1,92,93
+hair B4
+bounds:677,69,51,45
+offsets:1,1,53,47
+rotate:90
+hair F1
+bounds:763,2,118,117
+offsets:1,1,120,119
+rotate:90
+hair F2
+bounds:858,144,122,134
+offsets:1,1,124,136
+hair F3
+bounds:1016,81,89,95
+offsets:1,1,91,97
+hair F4
+bounds:919,38,104,95
+offsets:1,1,106,97
+rotate:90
+leaf
+bounds:285,69,390,209
+offsets:1,1,392,211
+mouth sequ_00
+bounds:2,2,132,35
+offsets:20,16,173,66
+mouth sequ_01
+bounds:136,2,132,35
+offsets:20,16,173,66
+mouth sequ_02
+bounds:882,10,132,35
+offsets:20,16,173,66
+rotate:90
+shadow
+bounds:435,11,326,56
+offsets:13,10,352,80
+tear L
+bounds:919,5,75,31
+offsets:1,1,77,33
+tear R
+bounds:996,5,75,31
+offsets:1,1,77,33

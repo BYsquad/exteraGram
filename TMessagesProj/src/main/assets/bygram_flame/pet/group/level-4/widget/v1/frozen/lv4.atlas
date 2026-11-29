@@ -1,0 +1,52 @@
+Lv.4_frozen.png
+size:205,141
+filter:Linear,Linear
+scale:0.25
+body base
+bounds:99,70,54,69
+brow L
+bounds:155,18,19,14
+rotate:90
+brow R
+bounds:131,22,22,15
+cheek
+bounds:2,2,41,23
+eye L
+bounds:45,11,11,14
+eye R
+bounds:45,11,11,14
+eye white
+bounds:89,10,40,27
+hair 1
+bounds:182,90,21,21
+hair 2
+bounds:185,50,18,18
+hair 3
+bounds:58,26,29,33
+offsets:0,4,30,37
+hair 4
+bounds:185,30,16,18
+hair 5
+bounds:182,113,26,21
+rotate:90
+hair 6
+bounds:182,70,19,18
+hair F
+bounds:155,80,59,25
+offsets:0,0,60,27
+rotate:90
+hair bottom
+bounds:2,27,54,32
+offsets:0,2,54,34
+hair front
+bounds:58,2,24,22
+mouth
+bounds:131,8,19,12
+tong
+bounds:2,61,78,95
+rotate:90
+tong 1
+bounds:99,39,84,29
+tong 2
+bounds:171,19,9,14
+rotate:90

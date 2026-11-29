@@ -357,6 +357,29 @@ public final class BygramSpyMode {
         editor.apply();
     }
 
+    public static String messageType(TLRPC.Message message) {
+        TLRPC.MessageMedia media = MessageObject.getMedia(message);
+        final int type;
+        if (message instanceof TLRPC.TL_messageService) type = R.string.BygramSpyServiceMessage;
+        else if (media == null || media instanceof TLRPC.TL_messageMediaEmpty || media instanceof TLRPC.TL_messageMediaWebPage) type = R.string.BygramSpyTextMessage;
+        else if (media instanceof TLRPC.TL_messageMediaPhoto) type = R.string.AttachPhoto;
+        else if (media.voice || MessageObject.isVoiceMessage(message)) type = R.string.AttachAudio;
+        else if (media.round || MessageObject.isRoundVideoMessage(message)) type = R.string.AttachRound;
+        else if (MessageObject.isStickerMessage(message) || MessageObject.isAnimatedStickerMessage(message) || MessageObject.isVideoStickerDocument(MessageObject.getDocument(message))) type = R.string.AttachSticker;
+        else if (MessageObject.isGifMessage(message)) type = R.string.AttachGif;
+        else if (MessageObject.isVideoMessage(message) || media instanceof TLRPC.TL_messageMediaDocument && media.video) type = R.string.AttachVideo;
+        else if (MessageObject.isMusicMessage(message)) type = R.string.AttachMusic;
+        else if (media instanceof TLRPC.TL_messageMediaDocument) type = R.string.AttachDocument;
+        else if (media instanceof TLRPC.TL_messageMediaContact) type = R.string.AttachContact;
+        else if (media instanceof TLRPC.TL_messageMediaGeo || media instanceof TLRPC.TL_messageMediaGeoLive || media instanceof TLRPC.TL_messageMediaVenue) type = R.string.AttachLocation;
+        else if (media instanceof TLRPC.TL_messageMediaPoll) type = R.string.Poll;
+        else if (media instanceof TLRPC.TL_messageMediaGame) type = R.string.AttachGame;
+        else if (media instanceof TLRPC.TL_messageMediaStory) type = R.string.Story;
+        else type = R.string.BygramSpyOtherMedia;
+        String label = LocaleController.getString(type);
+        return BygramSpyMedia.isDisappearing(message) ? LocaleController.formatString(R.string.BygramSpyDisappearingType, label) : label;
+    }
+
     private static int retentionCutoff() {
         return (int) (System.currentTimeMillis() / 1000) - DATA_RETENTION_SECONDS;
     }

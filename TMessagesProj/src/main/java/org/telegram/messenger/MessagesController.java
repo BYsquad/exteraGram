@@ -6536,6 +6536,7 @@ public class MessagesController extends BaseController implements NotificationCe
             Integer msgId = (Integer) args[0];
             Integer newMsgId = (Integer) args[1];
             Long did = (Long) args[3];
+            BygramGroupFlames.onTelegramMessage(currentAccount, did, (TLRPC.Message) args[2]);
             ArrayList<MessageObject> dialogMessages = dialogMessage.get(did);
             for (int i = 0; dialogMessages != null && i < dialogMessages.size(); ++i) {
                 MessageObject obj = dialogMessages.get(i);
@@ -16600,6 +16601,7 @@ public class MessagesController extends BaseController implements NotificationCe
         } else {
             getConnectionsManager().cleanup(type == 2);
         }
+        BygramSpyMedia.remove(getUserConfig().getClientUserId(), 0, 0);
         getUserConfig().clearConfig();
         SharedPrefsHelper.cleanupAccount(currentAccount);
 
@@ -16681,9 +16683,13 @@ public class MessagesController extends BaseController implements NotificationCe
                 registeringForPush = false;
                 if (pushType == PushListenerController.PUSH_TYPE_FIREBASE) {
                     if (registered) {
+                        android.util.Log.i("BYgramPush", "Telegram accepted FCM registration");
                         ConnectionsManager.setFcmUnavailable(false);
                     } else if (error != null && "APP_PUSH_APIKEY_MISSING".equals(error.text)) {
+                        android.util.Log.w("BYgramPush", "Telegram rejected FCM registration: APP_PUSH_APIKEY_MISSING");
                         ConnectionsManager.setFcmUnavailable(true);
+                    } else if (error != null) {
+                        android.util.Log.w("BYgramPush", "Telegram FCM registration failed with code " + error.code);
                     }
                 }
             });
@@ -18470,7 +18476,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (!keepDeleted || !BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_OWN_DELETED)
                 && (message.out || resolvedDialogId == getUserConfig().getClientUserId())) {
             final long peerId = resolvedDialogId;
-            if (notifyDeletion) AndroidUtilities.runOnUIThread(() -> getNotificationsController().notifyBygramDeletion(peerId, 0, 0, false));
+            if (notifyDeletion) AndroidUtilities.runOnUIThread(() -> getNotificationsController().notifyBygramDeletion(peerId, 0, 0, false, BygramSpyMode.messageType(message)));
             return false;
         }
         getMessagesStorage().markMessageAsBygramDeleted(resolvedDialogId, messageId, notifyDeletion);
@@ -22721,6 +22727,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (mode == ChatActivity.MODE_DEFAULT) {
             ArrayList<MessageObject> gramMessages = null;
             for (MessageObject message : messages) {
+                if (!message.isBygramDeleted()) BygramGroupFlames.onTelegramMessage(currentAccount, dialogId, message.messageOwner);
                 if (message.getId() > 0 && message.messageOwner.action instanceof TLRPC.TL_messageActionGramTransfer) {
                     if (gramMessages == null) gramMessages = new ArrayList<>();
                     gramMessages.add(message);

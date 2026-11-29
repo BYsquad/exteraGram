@@ -29,8 +29,8 @@ public class ChatMessagesMetadataController {
         ArrayList<MessageObject> messages = chatAdapter.getMessages();
         if (!chatActivity.isInScheduleMode() && maxAdapterPosition >= 0 && minAdapterPosition >= 0) {
             final boolean feedSearch = chatActivity.isFeedSearch();
-            int from = minAdapterPosition - chatAdapter.messagesStartRow - 10;
-            int to = maxAdapterPosition - chatAdapter.messagesStartRow + 10;
+            int from = chatAdapter.messageIndexAtOrBefore(minAdapterPosition) - 10;
+            int to = chatAdapter.messageIndexAtOrBefore(maxAdapterPosition) + 10;
             if (from < 0) {
                 from = 0;
             }

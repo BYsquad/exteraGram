@@ -133,6 +133,7 @@ import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.BygramUpdates;
 import org.telegram.messenger.BygramAccountService;
+import org.telegram.messenger.BygramGroupFlames;
 import org.telegram.messenger.ChannelBoostsController;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ContactsController;
@@ -1397,6 +1398,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         switchingAccount = true;
 
+        org.telegram.messenger.BygramYearReview.setForeground(currentAccount, false);
         ConnectionsManager.getInstance(currentAccount).setAppPaused(true, false);
         UserConfig.selectedAccount = account;
         UserConfig.getInstance(0).saveConfig(false);
@@ -1430,6 +1432,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         if (!ApplicationLoader.mainInterfacePaused) {
             ConnectionsManager.getInstance(currentAccount).setAppPaused(false, false);
+            org.telegram.messenger.BygramYearReview.setForeground(currentAccount, true);
         }
         if (UserConfig.getInstance(account).unacceptedTermsOfService != null) {
             showTosActivity(account, UserConfig.getInstance(account).unacceptedTermsOfService);
@@ -7152,6 +7155,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onPause() {
         super.onPause();
+        org.telegram.messenger.BygramYearReview.setForeground(currentAccount, false);
         isResumed = false;
         WidgetMedia.onAppPaused(true);
         PipCoordinator.getInstance().onActivityPause(this);
@@ -7474,6 +7478,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
+        org.telegram.messenger.BygramYearReview.setForeground(currentAccount, true);
+        BygramGroupFlames.checkRecent(currentAccount);
         BygramAccountService.pollProfileViews(currentAccount);
         WidgetMedia.onAppPaused(false);
         isResumed = true;

@@ -39,6 +39,8 @@ import com.exteragram.messenger.utils.media.Mp4Fingerprint;
 import com.google.zxing.Dimension;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.BygramSpyMode;
+import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.FileLoader;
@@ -158,6 +160,14 @@ public class MessageDetailsPopupWrapper {
         items.add(new Item(R.drawable.msg_info, "ID", messageObject.messageOwner.id));
         if (messageObject.messageOwner.date > 0) {
             items.add(new Item(R.drawable.msg_calendar2, LocaleController.getString(R.string.Date), formatTime(messageObject.messageOwner.date, true)));
+        }
+        if (messageObject.isBygramDeleted()) {
+            var author = fragment.getMessagesController().getUserOrChat(messageObject.getFromChatId());
+            if (author != null) {
+                items.add(new Item(R.drawable.msg_info, LocaleController.getString(R.string.From), DialogObject.getName(author)));
+            }
+            items.add(new Item(R.drawable.msg_media, LocaleController.getString(R.string.BygramSpyMessageType),
+                    BygramSpyMode.messageType(messageObject.messageOwner)));
         }
         if (messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.date > 0 && messageObject.messageOwner.fwd_from.date != messageObject.messageOwner.date) {
             items.add(new Item(R.drawable.msg_recent, LocaleController.getString(R.string.ForwardedDate), formatTime(messageObject.messageOwner.fwd_from.date, true)));

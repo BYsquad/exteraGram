@@ -202,7 +202,7 @@ public final class BygramPrivateChatsActivity extends BasePreferencesActivity {
     }
 
     private void openChatPicker() {
-        BygramPeerPickerActivity picker = new BygramPeerPickerActivity(getString(R.string.SelectChat), hidden, ids -> {
+        BygramPeerPickerActivity picker = new BygramPeerPickerActivity(hidden, ids -> {
             if (hidden) {
                 if (!BygramChatPrivacy.hasPin(currentAccount)) return;
                 for (long id : ids) BygramChatPrivacy.setHidden(currentAccount, id, true);

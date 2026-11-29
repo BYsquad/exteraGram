@@ -6,5 +6,6 @@
     <files-path name="plugins" path="/plugins/"/>
     <files-path name="temp" path="/temp/"/>
     <cache-path name="shared_cache" path="."/>
+    <files-path name="bygram_spy_media" path="../no_backup/bygram_spy_media/" />
     <root-path name="external_files" path="/storage/" />
 </paths>

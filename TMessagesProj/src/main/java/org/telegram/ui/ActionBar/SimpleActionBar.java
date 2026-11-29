@@ -66,6 +66,21 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     final Theme.ResourcesProvider resourcesProvider;
 
     private final BackButtonView backButton;
+    private View backCompanion;
+
+    public void setBackCompanion(View view) {
+        backCompanion = view;
+        addView(view, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 46, Gravity.TOP | Gravity.LEFT));
+    }
+
+    public int getLeadingPillRight() {
+        return (int) (backButton.getX() + backButton.getMeasuredWidth() + backCompanionWidth()) + dp(6);
+    }
+
+    private int backCompanionWidth() {
+        return backCompanion != null && backCompanion.getVisibility() == VISIBLE && backCompanion.getAlpha() > 0
+                ? backCompanion.getMeasuredWidth() : 0;
+    }
     private final TitleLayout titleLayout;
     private SimpleActionBarMenu menu;
     private SimpleActionBarMenu actionMode;
@@ -342,7 +357,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         if (glassBack != null && backButton.getVisibility() == VISIBLE && backButton.getAlpha() > 0) {
             final float cx = backButton.getX() + backButton.getWidth() / 2f, cy = backButton.getY() + backButton.getHeight() / 2f;
             final float hw = backButton.getWidth() / 2f * backButton.getScaleX(), hh = backButton.getHeight() / 2f * backButton.getScaleY();
-            glassBack.setBounds((int) (cx - hw) - p, (int) (cy - hh) - p, (int) (cx + hw) + p, (int) (cy + hh) + p);
+            glassBack.setBounds((int) (cx - hw) - p, (int) (cy - hh) - p,
+                    (int) (cx + hw) + backCompanionWidth() + p, (int) (cy + hh) + p);
             glassBack.setAlpha((int) (255 * backButton.getAlpha()));
             glassBack.draw(canvas);
         }
@@ -560,6 +576,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         final int side = getSidePadding();
         final int buttonTop = rowTop + (rowHeight - dp(46)) / 2;
         setMargins(backButton, side, buttonTop, 0);
+        if (backCompanion != null) setMargins(backCompanion, side + dp(46), 0, 0);
 
         updateTitleInsets(false);
         setMargins(titleLayout, 0, rowTop, 0);

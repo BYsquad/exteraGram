@@ -1,0 +1,148 @@
+Lv.4.png
+size:602,523
+filter:Linear,Linear
+scale:0.9
+arm L
+bounds:258,221,20,137
+offsets:0,1,20,138
+rotate:90
+arm L B
+bounds:518,340,62,128
+offsets:1,2,63,131
+arm R
+bounds:2,9,20,138
+rotate:90
+body
+bounds:2,31,201,251
+rotate:90
+brow L
+bounds:395,250,67,45
+rotate:90
+brow L B
+bounds:511,273,61,44
+offsets:0,1,61,45
+rotate:90
+brow R
+bounds:442,223,67,45
+brow R B
+bounds:439,116,65,40
+offsets:0,1,65,41
+cheek
+bounds:258,243,135,74
+eye L 1
+bounds:564,223,23,26
+offsets:0,0,23,27
+rotate:90
+eye L 2
+bounds:543,11,32,38
+eye L high 1
+bounds:570,207,11,14
+eye L high 2
+bounds:564,51,22,16
+offsets:3,2,28,21
+rotate:90
+eye R 1
+bounds:537,51,22,25
+rotate:90
+eye R 2
+bounds:559,129,31,37
+offsets:0,0,32,37
+rotate:90
+eye R high 1
+bounds:424,122,11,13
+rotate:90
+eye R high 2
+bounds:314,13,20,15
+offsets:3,3,26,21
+rotate:90
+eye white
+bounds:430,336,132,86
+offsets:1,1,134,88
+rotate:90
+foot L
+bounds:142,8,49,21
+offsets:1,0,50,21
+foot R
+bounds:193,8,48,21
+offsets:0,0,48,22
+hair L 1
+bounds:255,35,78,79
+offsets:0,0,79,80
+hair L 2
+bounds:511,222,51,49
+offsets:1,0,53,50
+hair M
+bounds:255,116,101,103
+offsets:1,1,103,105
+hair R 1
+bounds:537,75,50,48
+rotate:90
+hair R 2
+bounds:442,158,66,63
+offsets:1,1,68,65
+hair R 3
+bounds:554,480,42,41
+offsets:1,1,44,43
+hair R 4
+bounds:510,162,58,58
+offsets:0,0,59,59
+hair bottom L
+bounds:442,270,67,64
+offsets:5,6,73,71
+hair bottom R
+bounds:385,135,52,49
+offsets:1,1,61,50
+hair main
+bounds:258,319,170,149
+offsets:1,1,172,234
+hand L
+bounds:557,291,33,47
+offsets:0,1,33,49
+hand L C
+bounds:424,69,45,64
+offsets:0,0,46,64
+rotate:90
+hand R
+bounds:510,127,33,47
+offsets:0,1,33,49
+rotate:90
+hand R B
+bounds:361,70,61,63
+offsets:1,1,62,65
+hand R C
+bounds:490,51,45,63
+offsets:1,0,46,64
+leg L
+bounds:335,34,24,80
+leg R
+bounds:358,135,25,84
+lid L
+bounds:404,2,65,41
+offsets:0,1,66,42
+rotate:90
+lid R
+bounds:361,2,66,41
+offsets:1,1,68,42
+rotate:90
+lv4 shadow
+bounds:258,470,294,51
+offsets:11,9,317,72
+mouth
+bounds:255,2,57,31
+offsets:0,0,57,32
+mouth B
+bounds:397,186,62,43
+offsets:0,0,63,43
+rotate:90
+mouth C
+bounds:447,3,64,41
+offsets:0,2,65,43
+rotate:90
+pop out 2
+bounds:564,248,36,41
+offsets:1,0,37,42
+pop out 3
+bounds:490,2,51,47
+offsets:0,1,52,48
+tong
+bounds:2,234,254,287

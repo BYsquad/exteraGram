@@ -1,0 +1,129 @@
+Lv.3.png
+size:697,523
+filter:Linear,Linear
+scale:0.9
+arm L
+bounds:449,106,21,105
+offsets:0,1,21,106
+rotate:90
+arm R
+bounds:624,132,21,106
+body
+bounds:2,5,204,194
+brow L
+bounds:630,349,65,43
+brow R
+bounds:630,304,65,43
+cheek
+bounds:509,395,125,73
+eye L 1
+bounds:443,223,21,23
+eye L 2
+bounds:649,4,29,35
+eye L high 1
+bounds:608,304,10,13
+offsets:0,0,10,14
+rotate:90
+eye L high 2
+bounds:680,19,20,15
+offsets:2,3,25,20
+rotate:90
+eye R 1
+bounds:671,277,22,25
+eye R 2
+bounds:611,8,31,36
+rotate:90
+eye R high 1
+bounds:346,206,10,13
+offsets:1,0,11,13
+rotate:90
+eye R high 2
+bounds:528,88,20,16
+offsets:3,3,26,21
+eye white
+bounds:509,316,119,77
+offsets:1,1,122,79
+hair Back
+bounds:449,129,95,92
+offsets:1,0,96,92
+hair L 1
+bounds:506,223,91,100
+rotate:90
+hair L 1 sha 2
+bounds:546,130,91,76
+offsets:2,2,95,79
+rotate:90
+hair L 2
+bounds:608,240,61,62
+offsets:0,0,62,62
+hair L 2 sha
+bounds:642,452,69,44
+offsets:2,3,73,49
+rotate:90
+hair M 1
+bounds:346,327,161,141
+hair M 1 sha
+bounds:208,54,145,68
+offsets:2,1,149,71
+rotate:90
+hair R 1
+bounds:346,218,95,107
+hair R 1 sha 1
+bounds:288,8,81,73
+offsets:3,4,87,80
+rotate:90
+hair R 1 sha 2
+bounds:443,248,61,77
+offsets:3,4,67,84
+hair R 1 sha 3
+bounds:363,22,80,88
+offsets:2,2,84,92
+hair RF down
+bounds:361,112,86,104
+hair RF down sha
+bounds:278,91,81,108
+offsets:2,2,84,112
+hair main
+bounds:2,201,342,320
+hand L
+bounds:611,41,33,42
+offsets:1,0,34,42
+hand L B
+bounds:647,196,48,42
+offsets:1,1,50,44
+hand L C
+bounds:626,85,50,41
+offsets:1,1,53,43
+hand R
+bounds:646,41,33,42
+offsets:0,0,34,42
+hand R B
+bounds:636,394,56,56
+offsets:1,1,58,58
+hand R C
+bounds:523,2,50,49
+offsets:0,1,51,50
+leg L
+bounds:208,2,50,78
+rotate:90
+leg R
+bounds:445,2,49,76
+offsets:0,0,50,77
+rotate:90
+lid L
+bounds:647,128,66,42
+rotate:90
+lid R
+bounds:556,87,68,41
+offsets:0,1,68,42
+lv3 shadow
+bounds:346,470,294,51
+offsets:11,9,317,72
+mouth
+bounds:575,30,55,34
+rotate:90
+mouth C
+bounds:445,53,81,51
+star
+bounds:678,108,17,18
+offsets:0,1,18,20
