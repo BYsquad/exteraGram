@@ -10,6 +10,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.RequestDelegate;
+import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_update;
 
@@ -23,6 +25,7 @@ public final class BygramFlame {
     private static final ZoneId DAY_ZONE = ZoneId.of("Europe/Moscow");
     private static final long POLL_MS = 60_000;
     private static final long MESSAGE_REFRESH_MS = 300;
+    private static final long HISTORY_REQUEST_TIMEOUT_MS = 20_000;
     private static final LongSparseArray<DialogFlames> dialogFlames = new LongSparseArray<>();
 
     public static final class Badge {
@@ -99,6 +102,20 @@ public final class BygramFlame {
         return chat != null && !ChatObject.isNotInChat(chat) && (!ChatObject.isChannel(chat) || chat.megagroup);
     }
 
+    public boolean isPetEnabled() {
+        return peerId > 0 || state != null && state.optBoolean("pet_enabled");
+    }
+
+    public JSONObject petOutfit() {
+        return state == null ? null : state.optJSONObject("pet_outfit");
+    }
+
+    public static boolean canManagePet(int account, long peerId) {
+        if (peerId > 0) return true;
+        TLRPC.Chat group = MessagesController.getInstance(account).getChat(-peerId);
+        return supportsGroup(group) && ChatObject.hasAdminRights(group);
+    }
+
     public JSONObject restoreEvent() {
         return state == null ? null : state.optJSONObject("restore_event");
     }
@@ -153,6 +170,8 @@ public final class BygramFlame {
     private BygramFlameNotices backgroundNotices;
     private boolean groupLoginRequired;
     private boolean moreEvents;
+    private Runnable historyTimeout;
+    private int historyRequestId;
 
     public BygramFlame(int account, long peerId, Listener listener) {
         this.account = account;
@@ -174,6 +193,35 @@ public final class BygramFlame {
         if (backgroundDone == null) BygramGroupFlames.get(account).closed(this, peerId);
         messageRefreshPending = false;
         AndroidUtilities.cancelRunOnUIThread(poll);
+        if (cancelHistoryRequest()) {
+            needsHistory = true;
+            busy = false;
+        }
+    }
+
+    private boolean cancelHistoryRequest() {
+        if (historyTimeout == null) return false;
+        AndroidUtilities.cancelRunOnUIThread(historyTimeout);
+        historyTimeout = null;
+        ConnectionsManager.getInstance(account).cancelRequest(historyRequestId, true);
+        return true;
+    }
+
+    private void sendHistoryRequest(TLObject request, RequestDelegate callback) {
+        Runnable timeout = () -> {
+            cancelHistoryRequest();
+            needsHistory = true;
+            finish();
+        };
+        historyTimeout = timeout;
+        historyRequestId = ConnectionsManager.getInstance(account).sendRequest(request, (result, error) ->
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (historyTimeout != timeout) return;
+                    AndroidUtilities.cancelRunOnUIThread(timeout);
+                    historyTimeout = null;
+                    callback.run(result, error);
+                }), ConnectionsManager.RequestFlagFailOnServerErrors);
+        AndroidUtilities.runOnUIThread(timeout, HISTORY_REQUEST_TIMEOUT_MS);
     }
 
     public void messagesChanged() {
@@ -249,7 +297,7 @@ public final class BygramFlame {
                 backgroundNotices.addPermanentLoss(burnedDay());
             }
             done.run();
-        }, "rename_after", cursors.renameCursor(), "restore_after", cursors.restoreCursor());
+        }, "pet_events", true, "rename_after", cursors.renameCursor(), "restore_after", cursors.restoreCursor());
     }
 
     private static int currentDay(int day, long midnight) {
@@ -271,10 +319,6 @@ public final class BygramFlame {
         int last = state.optInt("last_day");
         int days = state.optInt("days");
         int lost = lostDay() == 0 ? 0 : days > 0 && last < today - 1 ? days : state.optInt("lost_days");
-        if (lost > 0 && backgroundNotices != null && BygramGroupFlames.get(account).canCheck(peerId)) {
-            int lostDay = lostDay();
-            backgroundNotices.add(new BygramFlameNotices.Notice(lostDay, startOfDay(lostDay + 2), 0, 0, 0));
-        }
         listener.onFlameChanged(last >= today - 1 ? days : 0, days > 0 && last == today ? today : 0, lost, state.optInt("remaining"), false);
     }
 
@@ -323,7 +367,7 @@ public final class BygramFlame {
             } else {
                 finish();
             }
-        }, "rename_after", renameCursor, "restore_after", restoreCursor);
+        }, "pet_events", true, "rename_after", renameCursor, "restore_after", restoreCursor);
     }
 
     private String localGroupKey() {
@@ -489,6 +533,16 @@ public final class BygramFlame {
         }
     }
 
+    public static void setPetEnabled(int account, long peerId, boolean enabled, Utilities.Callback<JSONObject> callback) {
+        request(account, UserConfig.getInstance(account).getClientUserId(), peerId,
+                "flame_pet_toggle", callback, "enabled", enabled);
+    }
+
+    public static void setPetOutfit(int account, long peerId, JSONObject outfit, Utilities.Callback<JSONObject> callback) {
+        request(account, UserConfig.getInstance(account).getClientUserId(), peerId,
+                "flame_pet_style", callback, "outfit", outfit);
+    }
+
     private static void request(int account, long userId, long peerId, String action, Utilities.Callback<JSONObject> callback, Object... fields) {
         TLRPC.Chat group = peerId < 0 ? MessagesController.getInstance(account).getChat(-peerId) : null;
         if (userId <= 0 || UserConfig.getInstance(account).getClientUserId() != userId
@@ -583,9 +637,8 @@ public final class BygramFlame {
             } else if (cursorDay != today) {
                 request.offset_date = (int) LocalDate.ofEpochDay(cursorDay + 1L).atStartOfDay(DAY_ZONE).toEpochSecond();
             }
-            ConnectionsManager.getInstance(account).sendRequest(request, (result, error) ->
-                    AndroidUtilities.runOnUIThread(() -> onPage(result instanceof TLRPC.messages_Messages
-                            ? (TLRPC.messages_Messages) result : null, offsetId, false)));
+            sendHistoryRequest(request, (result, error) -> onPage(result instanceof TLRPC.messages_Messages
+                    ? (TLRPC.messages_Messages) result : null, offsetId, false));
         }
 
         private void onPage(TLRPC.messages_Messages page, int offsetId, boolean fetchedReactions) {
@@ -669,8 +722,7 @@ public final class BygramFlame {
             }
             if (request.id.isEmpty()) return false;
             request.peer = MessagesController.getInstance(account).getInputPeer(peerId);
-            ConnectionsManager.getInstance(account).sendRequest(request, (result, error) ->
-                    AndroidUtilities.runOnUIThread(() -> {
+            sendHistoryRequest(request, (result, error) -> {
                         if (result instanceof TLRPC.Updates updates) {
                             for (TLRPC.Update update : updates.updates) {
                                 if (update instanceof TL_update.TL_updateMessageReactions reactionUpdate) {
@@ -680,9 +732,11 @@ public final class BygramFlame {
                                     }
                                 }
                             }
+                            onPage(page, offsetId, true);
+                        } else {
+                            onPage(null, offsetId, true);
                         }
-                        onPage(page, offsetId, true);
-                    }));
+                    });
             return true;
         }
 

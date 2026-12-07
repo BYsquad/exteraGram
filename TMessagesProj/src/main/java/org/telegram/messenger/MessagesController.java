@@ -1441,9 +1441,8 @@ public class MessagesController extends BaseController implements NotificationCe
         if (localOrder != 0) {
             return localOrder;
         }
-        MediaDataController mediaDataController = getMediaDataController();
-        long date1 = DialogObject.getLastMessageOrDraftDate(dialog1, mediaDataController.getDraft(dialog1.id, 0));
-        long date2 = DialogObject.getLastMessageOrDraftDate(dialog2, mediaDataController.getDraft(dialog2.id, 0));
+        long date1 = getDialogActivityDate(dialog1);
+        long date2 = getDialogActivityDate(dialog2);
         if (date1 < date2) {
             return 1;
         } else if (date1 > date2) {
@@ -1481,9 +1480,8 @@ public class MessagesController extends BaseController implements NotificationCe
         if (localOrder != 0) {
             return localOrder;
         }
-        MediaDataController mediaDataController = getMediaDataController();
-        long date1 = DialogObject.getLastMessageOrDraftDate(dialog1, mediaDataController.getDraft(dialog1.id, 0));
-        long date2 = DialogObject.getLastMessageOrDraftDate(dialog2, mediaDataController.getDraft(dialog2.id, 0));
+        long date1 = getDialogActivityDate(dialog1);
+        long date2 = getDialogActivityDate(dialog2);
         if (date1 < date2) {
             return 1;
         } else if (date1 > date2) {
@@ -1491,6 +1489,17 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         return 0;
     };
+
+    private long getDialogActivityDate(TLRPC.Dialog dialog) {
+        long date = DialogObject.getLastMessageOrDraftDate(dialog, getMediaDataController().getDraft(dialog.id, 0));
+        if (dialog instanceof TLRPC.TL_dialog) {
+            int outfitDate = BygramFlameNotices.outfitDate(getUserConfig().getClientUserId(), dialog.id);
+            if (outfitDate > date && !BygramChatPrivacy.hidesNotification(currentAccount, dialog.id)) {
+                return outfitDate;
+            }
+        }
+        return date;
+    }
 
     private Comparator<CommunityPeerDialog> communityPeerDialogComparator = (peer1, peer2) -> {
         if (peer1.dialog != null && peer2.dialog != null) {
@@ -6729,6 +6738,7 @@ public class MessagesController extends BaseController implements NotificationCe
         onlinePrivacy.clear();
         loadingPeerSettings.clear();
         deletingDialogs.clear();
+        bygramPendingDeletePreviews.clear();
         clearingHistoryDialogs.clear();
         lastPrintingStringCount = 0;
         selectedDialogFilter[0] = selectedDialogFilter[1] = null;
@@ -7794,6 +7804,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void loadFullChat(long chatId, int classGuid, boolean force) {
+        if (getMessagesStorage().isBygramArchivedChat(-chatId)) return;
         long lastLoadedTime = loadedFullChats.get(chatId, 0);
         boolean loaded = lastLoadedTime > 0;
         if (loadingFullChats.contains(chatId) || !force && loaded) {
@@ -10243,13 +10254,9 @@ public class MessagesController extends BaseController implements NotificationCe
     private void deleteDialog(final long did, int onlyHistory, boolean revoke, boolean recordChatDeletion) {
         if (onlyHistory != 2 && onlyHistory != 3 && BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_DELETED)
                 && BygramSpyMode.isHistoryAllowed(currentAccount, did)) {
-            int retentionState = getMessagesStorage().getBygramDialogRetentionStateSync(did, onlyHistory == 0 || BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_OWN_DELETED));
-            if (!recordChatDeletion && retentionState == 2) {
-                return;
-            }
-            if (retentionState == 1) {
-                getMessagesStorage().getDialogMaxMessageId(did, maxId -> {
-                    getMessagesStorage().markDialogMessagesAsBygramDeleted(did, onlyHistory != 0, recordChatDeletion);
+            getMessagesStorage().prepareBygramDialogDeletion(did, onlyHistory != 0, recordChatDeletion, (state, maxId) -> {
+                if (state < 0 || !recordChatDeletion && state == 2) return;
+                if (state == 1) {
                     TLRPC.Dialog dialog = dialogs_dict.get(did);
                     if (dialog != null && !allDialogs.contains(dialog)) {
                         allDialogs.add(dialog);
@@ -10257,9 +10264,11 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                     getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
                     deleteDialog(did, 0, onlyHistory, Math.max(0, maxId), revoke, null, 0);
-                });
-                return;
-            }
+                } else {
+                    deleteDialog(did, 1, onlyHistory, 0, revoke, null, 0);
+                }
+            });
+            return;
         }
         deleteDialog(did, 1, onlyHistory, 0, revoke, null, 0);
     }
@@ -11816,13 +11825,14 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void loadMessagesInternal(long dialogId, long mergeDialogId, boolean loadInfo, int count, int max_id, int offset_date, boolean fromCache, int minDate, int classGuid, int load_type, int last_message_id, int mode, long threadMessageId, int loadIndex, int first_unread, int unread_count, int last_date, boolean queryFromServer, int mentionsCount, boolean loadDialog, boolean processMessages, boolean isTopic, Timer loaderLogger, long hash) {
+        boolean archived = mode == ChatActivity.MODE_DEFAULT && getMessagesStorage().isBygramArchivedChat(dialogId);
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("load messages in chat " + dialogId + " topic_id " + threadMessageId + " count " + count + " max_id " + max_id + " cache " + fromCache + " mindate = " + minDate + " guid " + classGuid + " load_type " + load_type + " last_message_id " + last_message_id + " mode " + mode + " index " + loadIndex + " firstUnread " + first_unread + " unread_count " + unread_count + " last_date " + last_date + " queryFromServer " + queryFromServer + " isTopic " + isTopic);
         }
         if (BuildVars.LOGS_ENABLED && loaderLogger == null && mode == 0) {
             loaderLogger = new Timer("MessageLoaderLogger dialogId=" + dialogId + " index=" + loadIndex + " count=" + count);
         }
-        if ((threadMessageId == 0 || isTopic || mode == ChatActivity.MODE_SUGGESTIONS || mode == ChatActivity.MODE_SAVED || mode == ChatActivity.MODE_QUICK_REPLIES || mode == ChatActivity.MODE_WELCOME_MESSAGES) && mode != ChatActivity.MODE_PINNED && (fromCache || DialogObject.isEncryptedDialog(dialogId))) {
+        if (archived || (threadMessageId == 0 || isTopic || mode == ChatActivity.MODE_SUGGESTIONS || mode == ChatActivity.MODE_SAVED || mode == ChatActivity.MODE_QUICK_REPLIES || mode == ChatActivity.MODE_WELCOME_MESSAGES) && mode != ChatActivity.MODE_PINNED && (fromCache || DialogObject.isEncryptedDialog(dialogId))) {
             getMessagesStorage().getMessages(dialogId, mergeDialogId, loadInfo, count, max_id, offset_date, minDate, classGuid, load_type, mode, threadMessageId, loadIndex, processMessages, isTopic, loaderLogger);
         } else {
             final TLRPC.Chat chat = dialogId < 0 ? getChat(-dialogId): null;
@@ -12285,7 +12295,8 @@ public class MessagesController extends BaseController implements NotificationCe
         } else {
             reload = resCount == 0 && (!isInitialLoading || (SystemClock.elapsedRealtime() - lastServerQueryTime.get(dialogId, 0L)) > 60 * 1000 || (isCache && isTopic));
         }
-        if (!DialogObject.isEncryptedDialog(dialogId) && isCache && reload) {
+        if (!DialogObject.isEncryptedDialog(dialogId) && isCache && reload
+                && !(mode == ChatActivity.MODE_DEFAULT && getMessagesStorage().isBygramArchivedChat(dialogId))) {
             if (mode == ChatActivity.MODE_SCHEDULED) {
                 lastScheduledServerQueryTime.put(dialogId, SystemClock.elapsedRealtime());
             } else if (mode == ChatActivity.MODE_QUICK_REPLIES) {
@@ -17329,6 +17340,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void checkChannelError(String text, long channelId) {
+        if (getMessagesStorage().isBygramArchivedChat(-channelId)) return;
         switch (text) {
             case "CHANNEL_PRIVATE":
                 getNotificationCenter().postNotificationName(NotificationCenter.chatInfoCantLoad, channelId, 0);
@@ -22913,34 +22925,43 @@ public class MessagesController extends BaseController implements NotificationCe
         return dialogs_dict.get(did);
     }
 
+    private final HashMap<Long, Object> bygramPendingDeletePreviews = new HashMap<>();
+
     public void addDialogAction(long did, boolean clean) {
         TLRPC.Dialog dialog = dialogs_dict.get(did);
-        if (dialog == null) {
-            return;
-        }
+        if (dialog == null) return;
         if (clean) {
             clearingHistoryDialogs.put(did, dialog);
+        } else if (BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_DELETED)
+                && BygramSpyMode.isHistoryAllowed(currentAccount, did)) {
+            Object preview = new Object();
+            bygramPendingDeletePreviews.put(did, preview);
+            getMessagesStorage().getBygramDialogRetentionState(did, state -> {
+                if (!bygramPendingDeletePreviews.remove(did, preview) || dialogs_dict.get(did) != dialog) return;
+                if (state >= 0 && state != 1) hideDialogForUndo(did, dialog);
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+            });
         } else {
-            if (!BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_DELETED)
-                    || getMessagesStorage().getBygramDialogRetentionStateSync(did, true) != 1) {
-                deletingDialogs.put(did, dialog);
-                allDialogs.remove(dialog);
-                sortDialogs(null);
-            }
+            hideDialogForUndo(did, dialog);
         }
         getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
     }
 
+    private void hideDialogForUndo(long did, TLRPC.Dialog dialog) {
+        deletingDialogs.put(did, dialog);
+        allDialogs.remove(dialog);
+        sortDialogs(null);
+    }
+
     public void removeDialogAction(long did, boolean clean, boolean apply) {
+        bygramPendingDeletePreviews.remove(did);
         TLRPC.Dialog dialog = dialogs_dict.get(did);
-        if (dialog == null) {
-            return;
-        }
+        if (dialog == null) return;
         if (clean) {
             clearingHistoryDialogs.remove(did);
         } else {
             deletingDialogs.remove(did);
-            if (!apply) {
+            if (!apply && !allDialogs.contains(dialog)) {
                 allDialogs.add(dialog);
                 sortDialogs(null);
             }
@@ -23607,7 +23628,8 @@ public class MessagesController extends BaseController implements NotificationCe
             showCantOpenAlert(fragment, reason);
             return false;
         }
-        if (messageId != 0 && originalMessage != null && chat != null && chat.access_hash == 0) {
+        if (messageId != 0 && originalMessage != null && chat != null && chat.access_hash == 0
+                && !getMessagesStorage().isBygramArchivedChat(dialogId)) {
             long did = originalMessage.getDialogId();
             if (!DialogObject.isEncryptedDialog(did)) {
                 final AlertDialog progressDialog;

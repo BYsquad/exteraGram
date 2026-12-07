@@ -213,6 +213,7 @@ public class MessageObject {
     public CharSequence quizExplanation;
     public CharSequence youtubeDescription;
     public MessageObject replyMessageObject;
+    public BygramNoticeReply bygramNoticeTarget;
     public int type = 1000;
     public long reactionsLastCheckTime;
     public long extendedMediaLastCheckTime;
@@ -8471,7 +8472,8 @@ public class MessageObject {
                 if (useManualParse && !(entity instanceof TLRPC.TL_messageEntityTextUrl || entity instanceof TLRPC.TL_messageEntityFormattedDate)) {
                     continue;
                 }
-                if ((entity instanceof TLRPC.TL_messageEntityUrl || entity instanceof TLRPC.TL_messageEntityTextUrl) && Browser.isPassportUrl(entity.url)) {
+                if (BygramNoticeReply.isMarker(text, entity)
+                        || (entity instanceof TLRPC.TL_messageEntityUrl || entity instanceof TLRPC.TL_messageEntityTextUrl) && Browser.isPassportUrl(entity.url)) {
                     continue;
                 }
                 if (entity instanceof TLRPC.TL_messageEntityMention && !usernames) {

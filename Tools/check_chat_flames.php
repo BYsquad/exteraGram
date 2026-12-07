@@ -77,6 +77,81 @@ foreach ([str_repeat('🔥', 33), "bad\nname", ['name']] as $invalidName) {
     } catch (InvalidArgumentException) {
     }
 }
+$placement = ['x' => -100, 'y' => 80, 'scale' => 150];
+$previousOutfit = ['headwear' => 2, 'facewear' => 27];
+$outfitChange = flamePetChanges(['outfit' => ['headwear' => ['id' => 2] + $placement]])['outfit'];
+$merged = flameMergeOutfit($previousOutfit, $outfitChange);
+check($merged['headwear'] === 2 && $merged['facewear'] === 27 && $merged['placements']['headwear'] === array_values($placement),
+    'Placement-only changes preserve old-client item IDs and unrelated slots');
+check(flameMergeOutfit($merged, $outfitChange) === $merged, 'Outfit retries are idempotent');
+check(flameMergeOutfit($merged, ['headwear' => 2]) === $merged, 'An unchanged legacy slot preserves placement');
+check(flameMergeOutfit($merged, ['headwear' => 3]) === ['headwear' => 3, 'facewear' => 27],
+    'Legacy replacement resets placement');
+check(flameMergeOutfit($merged, ['headwear' => ['id' => 0] + $placement]) === ['headwear' => 0, 'facewear' => 27],
+    'Unequipped items lose placement');
+$fullChanges = flamePetChanges(['outfit' => [
+    'headwear' => ['id' => 58, 'x' => -100, 'y' => -100, 'scale' => 150],
+    'handheld' => ['id' => 40, 'x' => -100, 'y' => -100, 'scale' => 150],
+    'facewear' => ['id' => 74, 'x' => -100, 'y' => -100, 'scale' => 150],
+    'buckets' => ['id' => 109, 'x' => -100, 'y' => -100, 'scale' => 150],
+    'tops' => ['id' => 121, 'x' => -100, 'y' => -100, 'scale' => 150],
+    'bottoms' => ['id' => 123, 'x' => -100, 'y' => -100, 'scale' => 150],
+    'form' => 119,
+    'auto_fit' => 1,
+]]);
+$fullOutfit = flameMergeOutfit([], $fullChanges['outfit']);
+check(strlen(json_encode($fullOutfit)) <= 255, 'A complete outfit fits the existing database column');
+$catalog = file(__DIR__ . '/../TMessagesProj/src/main/assets/bygram_flame/outfit/catalog.tsv', FILE_IGNORE_NEW_LINES);
+foreach ($catalog as $line) {
+    [$itemId, $slot] = explode("\t", $line);
+    $itemId = (int) $itemId;
+    $changes = flamePetChanges(['outfit' => [$slot => $itemId]]);
+    check(($changes['outfit'][$slot] ?? $changes[$slot]) === $itemId, "Accept catalog item $slot/$itemId");
+}
+check($fullChanges['form'] === 119 && !isset($fullOutfit['form']), 'The humanoid form is stored separately from garment placements');
+check(!isset($fullChanges['auto_fit']) && !isset($fullOutfit['auto_fit']), 'Legacy fit options do not affect outfit changes');
+check(flamePetChanges(['outfit' => ['auto_fit' => 0]]) === [],
+    'A legacy fit-only request does not write anything');
+foreach ([2, ['id' => 1] + $placement] as $invalidFit) {
+    try {
+        flamePetChanges(['outfit' => ['auto_fit' => $invalidFit]]);
+        throw new RuntimeException('Invalid automatic fit accepted');
+    } catch (InvalidArgumentException) {
+    }
+}
+check(flameMergeOutfit($fullOutfit, ['tops' => 0])['bottoms'] === 123,
+    'Removing a top preserves the selected bottoms');
+check(flamePetChanges(['outfit' => ['form' => 0]]) === ['form' => 0],
+    'Switching to the classic form does not write the outfit');
+check(flameHumanoidClothingChanged(0, 119, ['tops' => 110], ['tops' => 110]),
+    'Humanoid form automatically fits existing clothes and sends a notice');
+check(flameHumanoidClothingChanged(119, 119, ['tops' => 110], ['tops' => 110, 'bottoms' => 115]),
+    'A new garment worn on the humanoid form sends a notice');
+check(!flameHumanoidClothingChanged(0, 0, [], ['tops' => 110]), 'Classic clothing uses manual fit');
+check(!flameHumanoidClothingChanged(119, 0, ['tops' => 110], ['tops' => 110]), 'Switching to classic does not announce automatic fit');
+check(!flameHumanoidClothingChanged(119, 119, ['tops' => 110], ['tops' => 110, 'facewear' => 27]),
+    'Accessory-only changes keep the ordinary outfit notice');
+check(!flameHumanoidClothingChanged(119, 119, ['tops' => 110], ['tops' => 0]),
+    'Removing the last garment does not announce automatic fit');
+check(!flameHumanoidClothingChanged(0, 119, [], ['tops' => 120, 'bottoms' => 122]),
+    'Round garments do not trigger the humanoid fitting notice');
+check(!flameHumanoidClothingChanged(119, 119, ['tops' => 121, 'bottoms' => 115], ['tops' => 120, 'bottoms' => 115]),
+    'Changing a hidden round garment preserves the visible humanoid outfit');
+foreach ([120, ['id' => 119] + $placement] as $invalidForm) {
+    try {
+        flamePetChanges(['outfit' => ['form' => $invalidForm]]);
+        throw new RuntimeException('Invalid form accepted');
+    } catch (InvalidArgumentException) {
+    }
+}
+foreach ([['id' => 2, 'x' => 101, 'y' => 0, 'scale' => 100],
+          ['id' => 2, 'x' => 0, 'y' => 0, 'scale' => '100'], ['id' => 27] + $placement] as $invalidPlacement) {
+    try {
+        flamePetChanges(['outfit' => ['headwear' => $invalidPlacement]]);
+        throw new RuntimeException('Invalid placement accepted');
+    } catch (InvalidArgumentException) {
+    }
+}
 try {
     flameRanges([[101, 105]], 104);
     throw new RuntimeException('Future spans rejected');

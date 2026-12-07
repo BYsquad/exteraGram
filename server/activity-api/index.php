@@ -309,7 +309,7 @@ if ($action === 'profile_background_put') {
     $pdo->commit();
     jsonResponse(['ok' => true]);
 }
-if (in_array($action, ['flame_list', 'flame_get', 'flame_sync', 'flame_restore', 'flame_rename', 'flame_group_prepare'], true)) {
+if (in_array($action, ['flame_list', 'flame_get', 'flame_sync', 'flame_restore', 'flame_rename', 'flame_pet_toggle', 'flame_pet_style', 'flame_group_prepare'], true)) {
     require __DIR__ . '/chat-flames.php';
     $idOptions = ['options' => ['min_range' => 1, 'max_range' => 0xffffffffff]];
     $userId = filter_var($request['user_id'] ?? null, FILTER_VALIDATE_INT, $idOptions);
@@ -320,6 +320,11 @@ if (in_array($action, ['flame_list', 'flame_get', 'flame_sync', 'flame_restore',
     if ($action === 'flame_group_prepare') {
         if ($peerId >= 0) jsonResponse(['ok' => false], 400);
         jsonResponse(['ok' => true, 'connected' => true]);
+    }
+    if ($peerId < 0 && in_array($action, ['flame_rename', 'flame_pet_toggle', 'flame_pet_style'], true)) {
+        if (!flameGroupAdmin($userId, $peerId, ($request['supergroup'] ?? false) === true)) {
+            jsonResponse(['ok' => false, 'pet_admin_required' => true], 403);
+        }
     }
     try {
         jsonResponse($action === 'flame_list' ? chatFlameList($pdo, $userId) : chatFlameRequest($pdo, $userId, $peerId, $action, $request));

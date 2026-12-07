@@ -7,13 +7,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.tgnet.TLRPC;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -394,38 +387,17 @@ public final class BygramActivityController {
     }
 
     private static void request(long userId, JSONObject data, boolean authenticated, JsonCallback callback) {
-        Utilities.globalQueue.postRunnable(() -> {
-            JSONObject response = null;
-            HttpURLConnection connection = null;
-            try {
-                URL url = new URL(ENDPOINT);
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setConnectTimeout(7000); connection.setReadTimeout(7000); connection.setRequestMethod("POST");
-                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                byte[] body = data.toString().getBytes(StandardCharsets.UTF_8);
-                if (authenticated) {
-                    String token = preferences().getString(key("access", userId), "");
-                    if (token.isEmpty()) throw new IllegalStateException("Missing BYgram access token");
-                    connection.setRequestProperty("Authorization", "Bearer " + token);
-                }
-                if ("activity_start".equals(data.optString("action"))) {
-                    String credential = BygramAccountService.accountToken(userId);
-                    if (!credential.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + credential);
-                }
-                connection.setDoOutput(true);
-                try (OutputStream output = connection.getOutputStream()) { output.write(body); }
-                int status = connection.getResponseCode();
-                InputStream stream = status >= 200 && status < 400 ? connection.getInputStream() : connection.getErrorStream();
-                if (stream != null) try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                    StringBuilder text = new StringBuilder(); String line;
-                    while ((line = reader.readLine()) != null) text.append(line);
-                    if (text.length() > 0) response = new JSONObject(text.toString());
-                }
-                if (response == null) response = new JSONObject();
-                response.put("_http_status", status);
-            } catch (Exception e) { FileLog.e(e); }
-            finally { if (connection != null) connection.disconnect(); }
-            if (callback != null) { JSONObject result = response; AndroidUtilities.runOnUIThread(() -> callback.run(result)); }
+        BygramNetwork.enqueue(BygramNetwork.ACTIVITY, 18_000, remainingMs -> {
+            String token = authenticated ? preferences().getString(key("access", userId), "") : "";
+            if (authenticated && token.isEmpty()) throw new IllegalStateException("Missing BYgram access token");
+            if ("activity_start".equals(data.optString("action"))) {
+                token = BygramAccountService.accountToken(userId);
+            }
+            BygramNetwork.JsonResponse result = BygramNetwork.post(ENDPOINT, data, token, true, 1_000_000, remainingMs);
+            JSONObject response = result.body() == null ? new JSONObject() : result.body();
+            return response.put("_http_status", result.status());
+        }, response -> {
+            if (callback != null) callback.run(response);
         });
     }
 

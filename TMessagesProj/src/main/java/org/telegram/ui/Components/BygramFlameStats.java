@@ -29,12 +29,15 @@ import org.telegram.messenger.BygramFlameNotices;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
+import org.json.JSONObject;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextDetailCell;
 import org.telegram.ui.ChatActivity;
 
@@ -47,7 +50,16 @@ public final class BygramFlameStats extends BaseFragment {
     private final boolean canRestore;
     private final String preferenceKey;
     private final Theme.ResourcesProvider resourcesProvider;
+    private ActionBarMenuItem settingsItem;
     private TextView name;
+    private LinearLayout nameButton;
+    private ImageView pencil;
+    private BygramFlamePet pet;
+    private View evolution;
+    private ProgressBar progress;
+    private TextCell wardrobe;
+    private boolean petEnabled;
+    private JSONObject outfit;
     private int textColor;
     private String petName = "";
     private final Runnable refreshPetName = this::loadPetName;
@@ -74,6 +86,59 @@ public final class BygramFlameStats extends BaseFragment {
         }
     }
 
+    public static void showGroupSettings(BaseFragment fragment, int account, long dialogId) {
+        if (dialogId >= 0 || !BygramFlame.canManagePet(account, dialogId) || fragment.getParentActivity() == null) return;
+        AlertDialog loading = new AlertDialog(fragment.getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER,
+                fragment.getResourceProvider());
+        fragment.showDialog(loading);
+        BygramFlame.requestPetName(account, dialogId, null, response -> {
+            if (!loading.isShowing()) return;
+            loading.dismiss();
+            Context context = fragment.getParentActivity();
+            if (context == null) return;
+            if (response == null || !response.optBoolean("ok")) {
+                showPetError(fragment, response);
+                return;
+            }
+            boolean enabled = response.optBoolean("pet_enabled");
+            int days = response.optInt("days");
+            int lostDays = response.optInt("lost_days");
+            AlertDialog.Builder dialog = new AlertDialog.Builder(context, fragment.getResourceProvider())
+                    .setTitle(getString(R.string.BygramFlamePet))
+                    .setMessage(getString(enabled ? R.string.BygramPetGroupEnabled
+                            : days > 0 ? R.string.BygramPetGroupDisabled : R.string.BygramPetNeedsFlame))
+                    .setNegativeButton(getString(R.string.Close), null);
+            if (enabled && (days > 0 || lostDays > 0)) {
+                dialog.setNeutralButton(getString(R.string.BygramFlameStats), (d, which) ->
+                        show(fragment, account, dialogId, days > 0 ? days : lostDays,
+                                days > 0 && response.optInt("last_day") == response.optInt("day"),
+                                days <= 0, response.optInt("remaining") > 0, fragment.getResourceProvider()));
+            }
+            if (enabled || days > 0) {
+                dialog.setPositiveButton(getString(enabled ? R.string.BygramPetDisable : R.string.BygramPetEnable),
+                        (d, which) -> BygramFlame.setPetEnabled(account, dialogId, !enabled, result -> {
+                            if (fragment.getParentActivity() == null || fragment.isPaused()) return;
+                            if (result != null && result.optBoolean("ok")) showGroupSettings(fragment, account, dialogId);
+                            else showPetError(fragment, result);
+                        }));
+            }
+            fragment.showDialog(dialog.create());
+        });
+    }
+
+    static void showPetError(BaseFragment fragment, JSONObject response) {
+        Context context = fragment.getParentActivity();
+        if (context == null) return;
+        int message = R.string.ErrorOccurred;
+        if (response != null) {
+            if (response.optBoolean("needs_registration")) message = R.string.BygramFlameEnableMessage;
+            if (response.optBoolean("pet_admin_required")) message = R.string.BygramPetAdminRequired;
+            if (response.optBoolean("pet_unavailable")) message = R.string.BygramPetUnavailable;
+        }
+        fragment.showDialog(new AlertDialog.Builder(context, fragment.getResourceProvider())
+                .setMessage(getString(message)).setPositiveButton(getString(R.string.OK), null).create());
+    }
+
     private BygramFlameStats(int account, long dialogId, int days, boolean active, boolean lost,
                              boolean canRestore, Theme.ResourcesProvider resourcesProvider) {
         currentAccount = account;
@@ -82,6 +147,7 @@ public final class BygramFlameStats extends BaseFragment {
         this.active = active;
         this.lost = lost;
         this.canRestore = canRestore;
+        petEnabled = dialogId > 0;
         this.resourcesProvider = resourcesProvider;
         preferenceKey = key(account, dialogId);
         petName = new BygramFlameNotices(account, dialogId).latestPetName();
@@ -119,8 +185,8 @@ public final class BygramFlameStats extends BaseFragment {
         actionBar.setTitleColor(textColor);
         actionBar.setItemsColor(textColor, false);
         actionBar.setItemsBackgroundColor(ColorUtils.setAlphaComponent(textColor, 28), false);
-        actionBar.createMenu().addItem(SETTINGS, R.drawable.msg_settings, resourcesProvider)
-                .setContentDescription(getString(R.string.Settings));
+        settingsItem = actionBar.createMenu().addItem(SETTINGS, R.drawable.msg_settings, resourcesProvider);
+        settingsItem.setContentDescription(getString(R.string.Settings));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -139,7 +205,7 @@ public final class BygramFlameStats extends BaseFragment {
         scroll.addView(rows, new ScrollView.LayoutParams(-1, -2));
         fragmentView = scroll;
 
-        LinearLayout nameButton = new LinearLayout(context);
+        nameButton = new LinearLayout(context);
         nameButton.setGravity(Gravity.CENTER);
         nameButton.setPadding(dp(16), 0, dp(16), 0);
         nameButton.setBackground(Theme.createRoundRectDrawable(dp(22), ColorUtils.setAlphaComponent(textColor, 22)));
@@ -148,8 +214,7 @@ public final class BygramFlameStats extends BaseFragment {
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         nameButton.addView(name);
-        updateName();
-        ImageView pencil = new ImageView(context);
+        pencil = new ImageView(context);
         pencil.setImageResource(R.drawable.msg_edit);
         pencil.setColorFilter(textColor);
         nameButton.addView(pencil, LayoutHelper.createLinear(19, 19, 8, 0, 0, 0));
@@ -160,23 +225,30 @@ public final class BygramFlameStats extends BaseFragment {
                 LayoutHelper.createLinear(-1, -2, 8, 16, 8, 0));
         rows.addView(label(context, LocaleController.formatNumber(days, ','), 52, true),
                 LayoutHelper.createLinear(-1, -2, 8, 0, 8, 0));
-        rows.addView(new BygramFlamePet(context, dialogId < 0, days, active, lost, canRestore, 226, true),
-                LayoutHelper.createLinear(-1, 230));
+        pet = new BygramFlamePet(context, dialogId < 0, days, active, lost, canRestore, 226, true);
+        rows.addView(pet, LayoutHelper.createLinear(-1, Math.max(230, pet.getOutfitHeight())));
 
         int next = BygramFlameArt.nextTransformation(days);
         if (next > 0) {
-            ProgressBar progress = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
+            progress = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
             progress.setProgressTintList(ColorStateList.valueOf(accent));
             progress.setProgressBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, 55)));
             progress.setMax(next);
             progress.setProgress(days);
             rows.addView(progress, LayoutHelper.createLinear(-1, 12, 22, 0, 22, 0));
         }
-        TextView evolution = label(context, next == 0 ? getString(R.string.BygramFlamePetFinalStage)
+        TextView evolutionLabel = label(context, next == 0 ? getString(R.string.BygramFlamePetFinalStage)
                 : LocaleController.formatString(R.string.BygramFlamePetNextStage,
                         LocaleController.formatPluralString("Days", next - days)), 15, true);
-        evolution.setGravity(Gravity.CENTER);
+        evolutionLabel.setGravity(Gravity.CENTER);
+        evolution = evolutionLabel;
         rows.addView(evolution, LayoutHelper.createLinear(-1, -2, 8, 8, 8, 16));
+        wardrobe = new TextCell(context, resourcesProvider);
+        wardrobe.setText(getString(R.string.BygramPetWardrobe), false);
+        wardrobe.setBackground(Theme.createRoundRectDrawable(dp(20), surface));
+        wardrobe.setOnClickListener(v -> showWardrobe());
+        rows.addView(wardrobe, LayoutHelper.createLinear(-1, -2, 0, 0, 0, 12));
+        updatePet();
 
         LinearLayout stats = new LinearLayout(context);
         stats.setOrientation(LinearLayout.VERTICAL);
@@ -202,10 +274,47 @@ public final class BygramFlameStats extends BaseFragment {
         return view;
     }
 
-    private void updateName() {
+    private void updatePet() {
         if (name == null) return;
+        int visibility = petEnabled ? View.VISIBLE : View.GONE;
+        boolean editable = petEnabled && BygramFlame.canManagePet(currentAccount, dialogId);
         name.setText(petName.isEmpty() ? getString(R.string.BygramFlamePet) : petName);
-        ((View) name.getParent()).setContentDescription(name.getText() + ", " + getString(R.string.EditName));
+        nameButton.setContentDescription(editable ? name.getText() + ", " + getString(R.string.EditName) : name.getText());
+        nameButton.setClickable(editable);
+        nameButton.setVisibility(visibility);
+        pencil.setVisibility(editable ? View.VISIBLE : View.GONE);
+        pet.setVisibility(visibility);
+        pet.setOutfit(outfit);
+        evolution.setVisibility(visibility);
+        if (progress != null) progress.setVisibility(visibility);
+        wardrobe.setVisibility(editable ? View.VISIBLE : View.GONE);
+        settingsItem.setVisibility(visibility);
+    }
+
+    private void applyPet(JSONObject response) {
+        petName = response.optString("pet_name");
+        petEnabled = dialogId > 0 || response.optBoolean("pet_enabled");
+        outfit = response.optJSONObject("pet_outfit");
+        updatePet();
+    }
+
+    private void showWardrobe() {
+        if (!petEnabled || savingName || !BygramFlame.canManagePet(currentAccount, dialogId)) return;
+        presentFragment(new BygramPetWardrobe(currentAccount, dialogId, days, outfit, resourcesProvider));
+    }
+
+    private void finishPetSave(JSONObject response) {
+        savingName = false;
+        if (isFinished) return;
+        if (response != null && response.optBoolean("ok")) {
+            applyPet(response);
+        } else if (!isPaused) {
+            AndroidUtilities.runOnUIThread(() -> {
+                if (!isFinished && !isPaused) showPetError(this, response);
+            });
+        }
+        AndroidUtilities.cancelRunOnUIThread(refreshPetName);
+        if (!isPaused) AndroidUtilities.runOnUIThread(refreshPetName, 60_000);
     }
 
     @Override
@@ -227,8 +336,7 @@ public final class BygramFlameStats extends BaseFragment {
         BygramFlame.requestPetName(currentAccount, dialogId, null, response -> {
             if (isFinished || isPaused || request != nameRequest) return;
             if (response != null && response.optBoolean("ok")) {
-                petName = response.optString("pet_name");
-                updateName();
+                applyPet(response);
             }
             AndroidUtilities.runOnUIThread(refreshPetName, 60_000);
         });
@@ -236,7 +344,7 @@ public final class BygramFlameStats extends BaseFragment {
 
     private void renamePet() {
         Context context = getParentActivity();
-        if (context == null || savingName) return;
+        if (context == null || savingName || !petEnabled || !BygramFlame.canManagePet(currentAccount, dialogId)) return;
         EditTextBoldCursor input = new EditTextBoldCursor(context);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -257,20 +365,10 @@ public final class BygramFlameStats extends BaseFragment {
                     savingName = true;
                     nameRequest++;
                     BygramFlame.requestPetName(currentAccount, dialogId, value, response -> {
-                        savingName = false;
-                        if (isFinished) return;
                         if (response != null && response.optBoolean("ok")) {
                             preferences().edit().remove(preferenceKey).apply();
-                            petName = response.optString("pet_name");
-                            updateName();
-                        } else if (!isPaused) {
-                            showDialog(new AlertDialog.Builder(context, resourcesProvider)
-                                    .setMessage(getString(response != null && response.optBoolean("needs_registration")
-                                            ? R.string.BygramFlameEnableMessage : R.string.BygramFlamePetRenameError))
-                                    .setPositiveButton(getString(R.string.OK), null).create());
                         }
-                        AndroidUtilities.cancelRunOnUIThread(refreshPetName);
-                        if (!isPaused) AndroidUtilities.runOnUIThread(refreshPetName, 60_000);
+                        finishPetSave(response);
                     });
                 }).create();
         input.requestFocus();

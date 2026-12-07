@@ -261,6 +261,7 @@ public class ApplicationLoader extends Application implements Provider {
             UserConfig.getInstance(a).loadConfig();
         }
         BygramPreferences.migrate();
+        BygramSpyMode.prepareArchive();
         AndroidUtilities.runOnUIThread(BygramDeviceReporter::report);
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             MessagesController.getInstance(a);

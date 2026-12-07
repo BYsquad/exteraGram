@@ -1236,6 +1236,11 @@
     <string name="BygramYearShareAccount">Збережіть свої підсумки року як фото й поділіться ними з друзями.</string>
     <string name="BygramYearShareChat">Збережіть підсумки вашого листування як фото й поділіться ними з друзями.</string>
     <string name="BygramYearRateLimited">Telegram тимчасово обмежив запити історії. Підрахунок продовжиться автоматично.</string>
+    <string name="BygramYearScanningChat">Переглядаємо історію чату «%1$s»</string>
+    <string name="BygramYearScanningHistory">Переглядаємо історію чату</string>
+    <string name="BygramYearListingDialogs">Завантажуємо список чатів</string>
+    <string name="BygramYearListingArchive">Завантажуємо список чатів з архіву</string>
+    <string name="BygramYearWaitingForHistory">Очікуємо завантаження історії чату</string>
     <string name="BygramYearCalculating">Статистика ще підраховується. Будь ласка, поверніться пізніше.</string>
     <string name="BygramYearNoHistory">У цьому чаті немає доступного листування.</string>
     <string name="BygramYearUnavailable">Немає даних</string>
@@ -1266,4 +1271,12 @@
     <string name="BygramSpyOtherMedia">Медіавкладення</string>
     <string name="BygramSpyDisappearingType">%1$s · зникає</string>
     <string name="BygramSpyDeletionWithType">%1$s · %2$s</string>
+    <string name="BygramSystemNoticeTime">Показувати час у системних сповіщеннях чату</string>
+    <string name="BygramPetGestureHint">Перетягніть річ, щоб перемістити її. Зведіть або розведіть два пальці, щоб змінити розмір.</string>
+    <string name="BygramFlamePetClothingFitted">Вбрання Серійчика автоматично підігнано до людиноподібної форми. Автор — %1$s.</string>
+    <string name="BygramPetForm">Форма</string>
+    <string name="BygramPetClassicForm">Звичайна</string>
+    <string name="BygramPetHumanoidForm">Людиноподібна</string>
+    <string name="BygramPetTops">Верх</string>
+    <string name="BygramPetBottoms">Низ</string>
 </resources>

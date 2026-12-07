@@ -119,6 +119,7 @@ import com.exteragram.messenger.utils.ui.ChatMessageCellUiHelper;
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.BygramNoticeReply;
 import org.telegram.messenger.AppGlobalConfig;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BotForumHelper;
@@ -1683,6 +1684,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public Drawable quoteArrow;
     public int quoteArrowColor;
     public boolean hasReplyQuote;
+    private BygramNoticeReply bygramNoticeReply;
     public boolean isReplyQuote;
     public boolean isReplyTaskOrPollOption;
     public CheckBoxBase replyTaskCheckbox;
@@ -4699,7 +4701,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         }
                     }
                 } else {
-                    if (delegate != null && (currentMessageObject.hasValidReplyMessageObject() || currentMessageObject.isReplyToStory() || hasReplyQuote || currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.reply_to != null && currentMessageObject.messageOwner.reply_to.reply_from != null)) {
+                    if (delegate != null && (bygramNoticeReply != null || currentMessageObject.hasValidReplyMessageObject() || currentMessageObject.isReplyToStory() || hasReplyQuote || currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.reply_to != null && currentMessageObject.messageOwner.reply_to.reply_from != null)) {
                         delegate.didPressReplyMessage(this, currentMessageObject.getReplyMsgId(), replyTouchX, replyTouchY, false);
                     }
                 }
@@ -11416,7 +11418,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 replyBounce.setPressed(false);
             }
             playSoundEffect(SoundEffectConstants.CLICK);
-            if (delegate != null && (currentMessageObject.hasValidReplyMessageObject() || currentMessageObject.isReplyToStory() || hasReplyQuote || currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.reply_to != null && currentMessageObject.messageOwner.reply_to.reply_from != null)) {
+            if (delegate != null && (bygramNoticeReply != null || currentMessageObject.hasValidReplyMessageObject() || currentMessageObject.isReplyToStory() || hasReplyQuote || currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.reply_to != null && currentMessageObject.messageOwner.reply_to.reply_from != null)) {
                 delegate.didPressReplyMessage(this, currentMessageObject.getReplyMsgId(), replyTouchX, replyTouchY, true);
             }
             return true;
@@ -16735,8 +16737,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (additionalDrawableWidth != 0) {
             timeTextWidth = timeWidth += additionalDrawableWidth;
         }
+        boolean inlineDeleted = currentMessageObject.isBygramDeleted() && currentMessageObject.messageOwner.post;
         if (currentMessageObject.isBygramDeleted()) {
             timeWidth += dp(18);
+            if (inlineDeleted) timeTextWidth += dp(18);
         }
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
             timeWidth -= dp(8);
@@ -16841,6 +16845,24 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         } else {
             signWidth = 0;
+        }
+        if (inlineDeleted) {
+            currentTimeString.insert(0, "\uFFFC");
+            currentTimeString.setSpan(new ReplacementSpan() {
+                @Override
+                public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+                    return dp(18);
+                }
+
+                @Override
+                public void draw(Canvas canvas, CharSequence text, int start, int end, float x,
+                                 int top, int y, int bottom, Paint paint) {
+                    int size = dp(14);
+                    int center = Math.round(y + (paint.ascent() + paint.descent()) / 2f);
+                    drawBygramDeletedIcon(canvas, (int) x + dp(2), center - size / 2, size,
+                            paint.getColor(), paint.getAlpha());
+                }
+            }, 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
     }
 
@@ -17481,7 +17503,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
 
-        if ((!messageObject.isGiveawayResults() && (!isThreadChat || messageObject.isQuickReply() || isSavedChat || messageObject.getReplyTopMsgId(isForum) != 0 || isForumGeneral || isMonoForum) && messageObject.hasValidReplyMessageObject() || messageObject.messageOwner.fwd_from != null && messageObject.isDice() || (messageObject.messageOwner.reply_to != null && (messageObject.messageOwner.reply_to.story_id != 0 || !TextUtils.isEmpty(messageObject.messageOwner.reply_to.quote_text) || messageObject.messageOwner.reply_to.reply_from != null))) && !messageObject.isRepostPreview) {
+        bygramNoticeReply = BygramNoticeReply.of(messageObject.messageOwner);
+        if ((bygramNoticeReply != null || !messageObject.isGiveawayResults() && (!isThreadChat || messageObject.isQuickReply() || isSavedChat || messageObject.getReplyTopMsgId(isForum) != 0 || isForumGeneral || isMonoForum) && messageObject.hasValidReplyMessageObject() || messageObject.messageOwner.fwd_from != null && messageObject.isDice() || (messageObject.messageOwner.reply_to != null && (messageObject.messageOwner.reply_to.story_id != 0 || !TextUtils.isEmpty(messageObject.messageOwner.reply_to.quote_text) || messageObject.messageOwner.reply_to.reply_from != null))) && !messageObject.isRepostPreview) {
             if (currentPosition == null || currentPosition.minY == 0) {
                 if (isSideMenued && !drawBackground || !messageObject.isAnyKindOfSticker() && messageObject.type != MessageObject.TYPE_ROUND_VIDEO || messageObject.type == MessageObject.TYPE_EMOJIS || shouldReserveWidePostsMediaMetadata()) {
                     namesOffset += dp(20) + (Theme.chat_replyTextPaint.getTextSize() + Theme.chat_replyNamePaint.getTextSize());
@@ -17520,7 +17543,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     replyQuoteDrawableColor = Color.WHITE;
                 }
                 final TextPaint textPaint = isReplyQuote && messageObject.shouldDrawWithoutBackground() ? Theme.chat_quoteTextPaint : Theme.chat_replyTextPaint;
-                if (messageObject.messageOwner.reply_to != null && messageObject.messageOwner.reply_to.story_id != 0) {
+                if (bygramNoticeReply != null) {
+                    name = "BYgram";
+                    stringFinalText = TextUtils.ellipsize(Emoji.replaceEmoji(
+                            AndroidUtilities.replaceNewLines(bygramNoticeReply.text()), textPaint.getFontMetricsInt(), false),
+                            textPaint, maxWidth, TextUtils.TruncateAt.END);
+                    replyImageReceiver.setImageBitmap((Drawable) null);
+                    needReplyImage = false;
+                } else if (messageObject.messageOwner.reply_to != null && messageObject.messageOwner.reply_to.story_id != 0) {
                     name = AndroidUtilities.removeDiacritics(getNameFromDialogId(DialogObject.getPeerDialogId(messageObject.messageOwner.reply_to.peer)));
                     if (messageObject.messageOwner.replyStory == null || messageObject.messageOwner.replyStory instanceof TL_stories.TL_storyItemDeleted) {
                         if (messageObject.messageOwner.replyStory == null) {
@@ -23751,17 +23781,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private void drawBygramDeletedStatus(Canvas canvas, float alpha) {
-        if (!currentMessageObject.isBygramDeleted()) {
-            return;
-        }
-        if (bygramDeletedDrawable == null) {
-            bygramDeletedDrawable = getResources().getDrawable(R.drawable.msg_delete).mutate();
-        }
+        if (!currentMessageObject.isBygramDeleted() || currentMessageObject.messageOwner.post) return;
         int size = dp(14);
         int left = (int) (drawTimeX + timeLayout.getLineRight(0) + dp(2));
         int top = (int) (drawTimeY + (timeLayout.getHeight() - size) / 2f);
-        bygramDeletedDrawable.setColorFilter(new PorterDuffColorFilter(Theme.chat_timePaint.getColor(), PorterDuff.Mode.SRC_IN));
-        bygramDeletedDrawable.setAlpha((int) (255 * alpha * (shouldDrawTimeOnMedia() ? timeAlpha : 1f)));
+        drawBygramDeletedIcon(canvas, left, top, size, Theme.chat_timePaint.getColor(),
+                (int) (255 * alpha * (shouldDrawTimeOnMedia() ? timeAlpha : 1f)));
+    }
+
+    private void drawBygramDeletedIcon(Canvas canvas, int left, int top, int size, int color, int alpha) {
+        if (bygramDeletedDrawable == null) {
+            bygramDeletedDrawable = getResources().getDrawable(R.drawable.msg_delete).mutate();
+        }
+        bygramDeletedDrawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+        bygramDeletedDrawable.setAlpha(alpha);
         bygramDeletedDrawable.setBounds(left, top, left + size, top + size);
         bygramDeletedDrawable.draw(canvas);
         bygramDeletedDrawable.setAlpha(255);

@@ -1,20 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownToLine, ArrowRight, Eye, Flame, Folder, History, Settings, Shield, Smartphone } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Eye, Flame, Folder, History, Palette, Settings, Shield, Smartphone, Sparkles } from 'lucide-react';
 import '@fontsource-variable/inter';
 import '../styles.css';
 import logoUrl from '../assets/bygram-logo.png';
-import settingsUrl from '../assets/bygram-settings-73059.png';
-import ghostUrl from '../assets/bygram-ghost-73059.png';
-import spyUrl from '../assets/bygram-spy-73059.png';
-import viewsUrl from '../assets/bygram-views-73059.png';
-import statisticsUrl from '../assets/bygram-statistics-73059.png';
+import settingsUrl from '../assets/bygram-settings-73109.png';
+import ghostUrl from '../assets/bygram-ghost-73109.png';
+import spyUrl from '../assets/bygram-spy-73109.png';
+import viewsUrl from '../assets/bygram-views-73109.png';
+import statisticsUrl from '../assets/bygram-statistics-73109.png';
+import customizationUrl from '../assets/bygram-customization-73109.png';
+import activityUrl from '../assets/bygram-activity-73109.png';
+import flameUrl from '../assets/bygram-flame-73109.png';
+import wardrobeUrl from '../assets/bygram-wardrobe-73109.png';
+import yearUrl from '../assets/bygram-year-73109.png';
 
 const pagePath = location.pathname.split('/').pop() || 'index.html';
 const activePage = pagePath === 'editions.html' ? 'features.html' : pagePath;
-const previewBuild = 73059;
-const previewVersion = '13.2.2';
-const previewLabel = `BYgram ${previewVersion} · сборка ${previewBuild}`;
+const previewBuild = 73109;
+const previewRelease = 11;
+const previewLabel = `BYgram beta ${previewRelease} · сборка ${previewBuild}`;
 const numbers = new Intl.NumberFormat('ru-RU');
 const userPlural = new Intl.PluralRules('ru-RU');
 const userLabels = { one: 'пользователь', few: 'пользователя', many: 'пользователей', other: 'пользователей' };
@@ -74,7 +79,7 @@ function Footer() {
 }
 
 const highlights = [
-  { id: 'flame', title: 'Пламя в личных чатах', icon: Flame, text: 'Огонёк отмечает серию дней, когда вы оба писали друг другу.' },
+  { id: 'flame', title: 'Пламя и Серийчик', icon: Flame, text: 'Поддерживайте серии в личных чатах и группах, растите Серийчика и меняйте его общий наряд.' },
   { id: 'privacy', title: 'Приватность', icon: Shield, text: 'Настройте отметки о прочтении, скройте чаты или защитите их паролем.' },
   { id: 'folders', title: 'Папки и закрепления', icon: Folder, text: 'Создавайте папки и закрепляйте чаты после достижения лимитов Telegram.' },
 ];
@@ -86,7 +91,7 @@ function HomePage() {
       <div className="hero-copy">
         <p className="platform"><Smartphone aria-hidden="true" /> Неофициальный клиент Telegram для Android</p>
         <h1>BYgram для Android</h1>
-        <p className="lead">Режим призрака, история правок и «Пламя» в личных чатах. BYgram основан на exteraGram.</p>
+        <p className="lead">«Пламя» в личных чатах и группах, Серийчик с общим гардеробом, режим призрака и история правок. BYgram основан на exteraGram.</p>
         <div className="actions">
           <a className="button" href="download.html"><ArrowDownToLine aria-hidden="true" /> Скачать BYgram Debug</a>
           <a className="button button--quiet" href="features.html#screenshots">Скриншоты</a>
@@ -121,7 +126,7 @@ function ReleaseCard({ release }) {
     <p><strong>Клиент на стадии тестирования.</strong> В работе приложения возможны ошибки и сбои.</p>
     {href ? <>
       <dl className="release-facts">
-        <div><dt>Версия</dt><dd>{release.version}{release.version_code ? ' (' + release.version_code + ')' : ''}</dd></div>
+        <div><dt>Версия</dt><dd>{release.bygram_release ? `Beta ${release.bygram_release} · ` : ''}{release.version}{release.version_code ? ' (' + release.version_code + ')' : ''}</dd></div>
         <div><dt>Требования</dt><dd>{release.requirements}</dd></div>
         <div><dt>Размер</dt><dd>{release.size}</dd></div>
       </dl>
@@ -151,11 +156,21 @@ const screenshots = [
   { id: 'history', image: spyUrl, label: 'Шпион' },
   { id: 'activity', image: viewsUrl, label: 'Просмотры профиля' },
   { image: statisticsUrl, label: 'Сбор статистики' },
+  { id: 'customization', image: customizationUrl, label: 'Кастомизация' },
+  { id: 'activity', image: activityUrl, label: 'Обмен активностью' },
+  { id: 'flame', image: flameUrl, label: 'Серийчик и статистика пламени' },
+  { id: 'flame', image: wardrobeUrl, label: 'Гардероб Серийчика' },
+  { id: 'year', image: yearUrl, label: 'Итоги переписки за 2026 год' },
 ];
 
 const features = [
   { id: 'settings', icon: Settings, title: 'Настройки BYgram', items: [
     ['Где найти', 'В общих настройках приложения откройте «Настройки BYgram». Этот пункт расположен сразу под «Настройками exteraGram».'],
+    ['Другое', 'Здесь можно отключить сбор статистики для текущего аккаунта.'],
+  ] },
+  { id: 'customization', icon: Palette, title: 'Кастомизация и плагины', items: [
+    ['Оформление', 'В разделе «Кастомизация» можно настроить фон профиля, сворачивание элементов списка чатов и снег. Фон профиля публикуется после подтверждения аккаунта BYgram.'],
+    ['Плагины', 'Универсальная сборка Full поддерживает плагины exteraGram в формате .plugin. Управление доступно в разделе «Плагины».'],
   ] },
   { id: 'privacy', icon: Shield, title: 'Приватность и защита чатов', items: [
     ['Режим призрака', 'В этом клиенте можно отключить отметки о прочтении сообщений и просмотре историй, статус «в сети» и индикатор набора текста. Для сообщений можно отправлять отметку после ответа, реакции или нажатия кнопки бота.'],
@@ -165,11 +180,17 @@ const features = [
   { id: 'history', icon: History, title: 'Локальная история сообщений', items: [
     ['«Шпион»', 'Сохраняйте удалённые и исчезающие сообщения и предыдущие версии правок, которые успел получить этот клиент.'],
     ['Параметры хранения', 'Отдельно включайте сохранение собственных удалённых сообщений, дат прочтения, последнего замеченного онлайна и уведомления об удалениях. Локальные данные можно очистить в этом же разделе.'],
+    ['Посты каналов', 'В сохранённом удалённом посте корзина видна рядом со счётчиком просмотров и временем отправки.'],
   ] },
-  { id: 'flame', icon: Flame, title: 'Пламя в личных чатах', items: [
-    ['Как считается серия', 'Огонёк загорается со счётчиком 1 на второй день подряд, когда оба собеседника отправили сообщение. Новый день начинается в 00:00 по Москве.'],
-    ['Где видно огонёк', 'Серия отображается в чате, списке чатов и профиле собеседника. На 1, 5 и каждом кратном десяти дне в чате появляется анимация.'],
-    ['Восстановление', 'Последнюю угасшую серию можно вернуть через меню чата. На пару доступно три восстановления за календарный месяц.'],
+  { id: 'flame', icon: Flame, title: 'Пламя и Серийчик', items: [
+    ['Как считается серия', 'В личном чате учитываются сообщения обоих собеседников или сообщение с реакцией собеседника в тот же день. В группе достаточно сообщений двух разных участников. Огонёк загорается на второй день подряд и учитывает оба дня. Новый день начинается в 00:00 по Москве.'],
+    ['Восстановление', 'Серию можно восстановить до конца дня потери по Москве. Для каждого чата доступно три восстановления за календарный месяц.'],
+    ['Серийчик в группе', 'Администратор может включить Серийчика в настройках группы при активном огоньке. В группе имя и гардероб редактируют администраторы, в личном чате — оба собеседника.'],
+    ['Гардероб', 'Выберите головной убор, предмет в руках, аксессуар для лица и контейнер. Комплект можно примерить перед сохранением. Имя и наряд общие для чата. При смене наряда в истории появляется системная запись с именем автора.'],
+  ] },
+  { id: 'year', icon: Sparkles, title: 'Итоги 2026', items: [
+    ['Личные итоги', 'Откройте «Итоги 2026» в своём профиле, чтобы посмотреть статистику за год, в том числе сообщения, медиа и самые активные переписки.'],
+    ['Итоги переписки', 'В личном чате готовая сводка открывается из профиля собеседника или из системной записи в истории. Итогами можно поделиться или сохранить их как изображение.'],
   ] },
   { id: 'folders', icon: Folder, title: 'Локальные папки и закрепления', items: [
     ['Папки', 'Когда достигнут лимит Telegram, BYgram сохраняет дополнительные папки, их правила и порядок на текущем устройстве.'],
@@ -189,11 +210,11 @@ function FeaturesPage() {
   return <main id="content" className="container standard">
     <header className="page-heading">
       <h1>Возможности BYgram</h1>
-      <p className="lead">Чаты, приватность и история сообщений в {previewLabel}.</p>
+      <p className="lead">Пламя, Серийчик, итоги переписки и настройки приватности в {previewLabel}.</p>
     </header>
     <section id="screenshots" className="screenshots">
       <h2>Скриншоты приложения</h2>
-      <p className="build-note">Снимки с Android. Нажмите на скриншот, чтобы открыть его в полном размере.</p>
+      <p className="build-note">Снимки из beta 11 на Android с демонстрационными данными. Нажмите на скриншот, чтобы открыть его в полном размере.</p>
       <ul className="screenshot-grid">
         {screenshots.map(({ id, image, label }) => <li key={image}>
           <figure>
@@ -218,13 +239,23 @@ function ChangelogPage() {
   const beta = usePublicData('beta.json', null);
   return <main id="content" className="container standard">
     <header className="page-heading"><h1>Что нового</h1></header>
+    {Number(beta?.bygram_release) >= 14 && <article className="news">
+      <h2>BYgram Beta 14</h2>
+      <ul>
+        <li>В настройках BYgram отображается версия 14.</li>
+        <li>В гардеробе Серийчика верх и низ сохраняют пропорции при перемещении и масштабировании на обеих формах.</li>
+        <li>Архив закрытых каналов и групп можно читать после выхода, если переписку сохранил «Шпион».</li>
+      </ul>
+      <a className="text-link" href="download.html#beta">Скачать тестовую сборку <ArrowRight aria-hidden="true" /></a>
+    </article>}
     <article className="news">
       <h2>{previewLabel}</h2>
       <ul>
-        <li>BYgram перешёл на основу exteraGram 13.2.2 с её настройками оформления и поддержкой файлов .plugin в сборке Full.</li>
-        <li>В отдельном меню «Настройки BYgram» собраны режим призрака, скрытые и запароленные чаты, «Шпион», активность и просмотры профиля.</li>
-        <li>В списке просмотров профиля появились аватарки. Добавление чатов и людей в настройках открывается кнопкой «+».</li>
-        <li>В разделе «Другое» можно отключить сбор статистики.</li>
+        <li>В настройках BYgram отображается версия 11. Универсальный Full Debug APK поддерживает ARMv7 и ARM64.</li>
+        <li>Серийчик в группе включается администратором при активной серии. Имя и гардероб общие для всех участников.</li>
+        <li>В гардеробе 29 предметов в четырёх категориях. При смене наряда в истории чата появляется системная запись.</li>
+        <li>Доступны личные итоги 2026 года и итоги переписки. Готовую сводку можно сохранить как изображение или отправить через меню «Поделиться».</li>
+        <li>В удалённых постах каналов корзина отображается между просмотрами и временем.</li>
       </ul>
       <a className="text-link" href="features.html#screenshots">Скриншоты новой сборки <ArrowRight aria-hidden="true" /></a>
       {downloadPath(beta) && <p className="build-note"><a href="download.html#beta">Доступная Debug-сборка BYgram {beta.version} ({beta.version_code})</a></p>}

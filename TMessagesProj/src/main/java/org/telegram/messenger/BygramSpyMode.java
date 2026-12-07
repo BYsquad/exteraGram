@@ -32,6 +32,11 @@ public final class BygramSpyMode {
     public static final String SPY_SAVE_LAST_ONLINE = "bygram_spy_save_last_online";
     public static final String SPY_EXCLUDED_CHATS = "bygram_spy_excluded_";
     private static final String EDIT_HISTORY_PREFIX = "bygram_edit_";
+    // Older slot-scoped entries cannot be attributed to an owner after a slot is reused.
+    private static final String OWNED_HISTORY_PREFIX = "bygram_edit_owner_";
+    private static final DispatchQueue2 historyQueue = new DispatchQueue2("bygramEditHistory");
+    private static final java.util.concurrent.ConcurrentHashMap<String, Integer> latestRevisions =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private static SQLiteOpenHelper historyOpenHelper;
 
     public enum DeletionNotification {
@@ -98,8 +103,24 @@ public final class BygramSpyMode {
         return SPY_EXCLUDED_CHATS + UserConfig.getInstance(account).getClientUserId();
     }
 
-    private static String historyKey(int account, long dialogId, int messageId) {
-        return EDIT_HISTORY_PREFIX + account + '_' + dialogId + '_' + messageId;
+    private static String historyKey(long ownerId, long dialogId, int messageId) {
+        return OWNED_HISTORY_PREFIX + ownerId + '_' + dialogId + '_' + messageId;
+    }
+
+    private static long ownerId(int account) {
+        return UserConfig.getInstance(account).getClientUserId();
+    }
+
+    static void prepareArchive() {
+        historyQueue.postRunnable(() -> {
+            try (Cursor cursor = editDatabase().rawQuery(
+                    "SELECT history_key, MAX(date) FROM revisions WHERE history_key GLOB ? AND date > ? GROUP BY history_key",
+                    new String[]{OWNED_HISTORY_PREFIX + "*", Integer.toString(retentionCutoff())})) {
+                while (cursor.moveToNext()) latestRevisions.put(cursor.getString(0), cursor.getInt(1));
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        });
     }
 
     private static SQLiteDatabase editDatabase() {
@@ -148,11 +169,15 @@ public final class BygramSpyMode {
         db.insertOrThrow("revisions", null, values);
     }
 
-    public static synchronized void saveEditHistory(int account, long dialogId, int messageId, int date, TLRPC.Message message) {
-        if (!getBoolean(account, SPY_SAVE_EDITS) || !isHistoryAllowed(account, dialogId) || message == null) {
-            return;
-        }
-        String key = historyKey(account, dialogId, messageId);
+    public static void saveEditHistory(int account, long dialogId, int messageId, int date, TLRPC.Message message) {
+        long owner = ownerId(account);
+        if (owner == 0 || !BygramPreferences.getUserBoolean(owner, SPY_SAVE_EDITS, false)
+                || !isHistoryAllowed(account, dialogId) || message == null) return;
+        String key = historyKey(owner, dialogId, messageId);
+        historyQueue.postRunnable(() -> saveEditHistory(key, date, message));
+    }
+
+    private static void saveEditHistory(String key, int date, TLRPC.Message message) {
         try {
             SQLiteDatabase db = editDatabase();
             String text = message.message == null ? "" : message.message;
@@ -174,25 +199,33 @@ public final class BygramSpyMode {
             if (!serializedRichMessage.isEmpty()) entry.put("richMessage", serializedRichMessage);
             entry.put("attachPath", message.attachPath);
             insertRevision(db, key, entry);
+            latestRevisions.merge(key, date, Math::max);
         } catch (Exception e) {
             FileLog.e(e);
         }
     }
 
-    public static synchronized boolean hasEditHistory(int account, long dialogId, int messageId) {
-        try (Cursor cursor = editDatabase().rawQuery("SELECT 1 FROM revisions WHERE history_key = ? AND date > ? LIMIT 1",
-                new String[]{historyKey(account, dialogId, messageId), Integer.toString(retentionCutoff())})) {
-            return cursor.moveToFirst();
-        } catch (Exception e) {
-            FileLog.e(e);
-            return false;
-        }
+    public static boolean hasEditHistory(int account, long dialogId, int messageId) {
+        long owner = ownerId(account);
+        return owner != 0 && latestRevisions.getOrDefault(historyKey(owner, dialogId, messageId), 0) > retentionCutoff();
     }
 
-    public static synchronized ArrayList<MessageObject> getEditHistory(int account, TLRPC.Message source) {
+    public static void getEditHistory(int account, TLRPC.Message source, Utilities.Callback<ArrayList<MessageObject>> callback) {
+        long owner = ownerId(account);
+        if (owner == 0) return;
+        historyQueue.postRunnable(() -> {
+            if (ownerId(account) != owner) return;
+            ArrayList<MessageObject> history = readEditHistory(account, owner, source);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (ownerId(account) == owner) callback.run(history);
+            });
+        });
+    }
+
+    private static ArrayList<MessageObject> readEditHistory(int account, long owner, TLRPC.Message source) {
         ArrayList<MessageObject> result = new ArrayList<>();
         try (Cursor cursor = editDatabase().rawQuery("SELECT payload FROM revisions WHERE history_key = ? AND date > ? ORDER BY id DESC",
-                new String[]{historyKey(account, MessageObject.getDialogId(source), source.id), Integer.toString(retentionCutoff())})) {
+                new String[]{historyKey(owner, MessageObject.getDialogId(source), source.id), Integer.toString(retentionCutoff())})) {
             while (cursor.moveToNext()) {
                 try {
                     JSONObject entry = new JSONObject(cursor.getString(0));
@@ -251,12 +284,14 @@ public final class BygramSpyMode {
         return result;
     }
 
-    public static void rememberReadDate(int account, long dialogId, int previousMaxMessageId, int maxMessageId, int date) {
+    public static synchronized void rememberReadDate(int account, long dialogId, int previousMaxMessageId, int maxMessageId, int date) {
         if (!getBoolean(account, SPY_SAVE_READ_DATE) || maxMessageId <= 0 || date <= 0) return;
-        String key = "bygram_read_ranges_" + account + '_' + dialogId;
+        long owner = ownerId(account);
+        if (owner == 0) return;
+        String key = "bygram_read_ranges_owner_" + owner + '_' + dialogId;
         try {
             JSONArray ranges = new JSONArray(preferences().getString(key, "[]"));
-            String baselineKey = "bygram_read_baseline_" + account + '_' + dialogId;
+            String baselineKey = "bygram_read_baseline_owner_" + owner + '_' + dialogId;
             int previousMax = ranges.length() == 0 ? Math.max(0, previousMaxMessageId) : ranges.getJSONObject(ranges.length() - 1).optInt("end");
             if (maxMessageId <= previousMax) return;
             ranges.put(new JSONObject().put("start", previousMax + 1).put("end", maxMessageId).put("date", date));
@@ -309,9 +344,11 @@ public final class BygramSpyMode {
     }
 
     public static int getReadDate(int account, long dialogId, int messageId) {
+        long owner = ownerId(account);
+        if (owner == 0) return 0;
         if (!getBoolean(account, SPY_SAVE_READ_DATE)) return 0;
         try {
-            JSONArray ranges = new JSONArray(preferences().getString("bygram_read_ranges_" + account + '_' + dialogId, "[]"));
+            JSONArray ranges = new JSONArray(preferences().getString("bygram_read_ranges_owner_" + owner + '_' + dialogId, "[]"));
             for (int i = ranges.length() - 1; i >= 0; i--) {
                 JSONObject range = ranges.getJSONObject(i);
                 if (messageId >= range.optInt("start") && messageId <= range.optInt("end")) {
@@ -329,7 +366,9 @@ public final class BygramSpyMode {
         if (!getBoolean(account, SPY_SAVE_LAST_ONLINE) || userId <= 0 || userId == UserConfig.getInstance(account).getClientUserId() || date <= 0) return;
         int now = ConnectionsManager.getInstance(account).getCurrentTime();
         if (date > now || date <= now - DATA_RETENTION_SECONDS) return;
-        String key = "bygram_online_" + account + '_' + userId;
+        long owner = ownerId(account);
+        if (owner == 0) return;
+        String key = "bygram_online_owner_" + owner + '_' + userId;
         int previous = preferences().getInt(key, 0);
         if (previous > now || date > previous) {
             preferences().edit().putInt(key, date).apply();
@@ -337,24 +376,35 @@ public final class BygramSpyMode {
     }
 
     public static int getLastOnline(int account, long userId) {
-        int date = getBoolean(account, SPY_SAVE_LAST_ONLINE) ? preferences().getInt("bygram_online_" + account + '_' + userId, 0) : 0;
+        long owner = ownerId(account);
+        int date = owner != 0 && getBoolean(account, SPY_SAVE_LAST_ONLINE)
+                ? preferences().getInt("bygram_online_owner_" + owner + '_' + userId, 0) : 0;
         int now = ConnectionsManager.getInstance(account).getCurrentTime();
         return date <= now && date > now - DATA_RETENTION_SECONDS ? date : 0;
     }
 
-    public static synchronized void clearSpyData(int account) {
+    public static void clearSpyData(int account) {
+        long owner = ownerId(account);
+        if (owner != 0) historyQueue.postRunnable(() -> clearSpyDataForOwner(owner));
+    }
+
+    private static void clearSpyDataForOwner(long owner) {
+        String historyPrefix = OWNED_HISTORY_PREFIX + owner + '_';
         try {
-            editDatabase().delete("revisions", "history_key GLOB ?", new String[]{EDIT_HISTORY_PREFIX + account + "_*"});
+            editDatabase().delete("revisions", "history_key GLOB ?", new String[]{historyPrefix + "*"});
+            latestRevisions.keySet().removeIf(key -> key.startsWith(historyPrefix));
         } catch (Exception e) {
             FileLog.e(e);
         }
-        SharedPreferences.Editor editor = preferences().edit();
-        for (String key : preferences().getAll().keySet()) {
-            if (key.startsWith("bygram_read_ranges_" + account + "_")
-                    || key.startsWith("bygram_read_baseline_" + account + "_")
-                    || key.startsWith("bygram_online_" + account + "_")) editor.remove(key);
+        synchronized (BygramSpyMode.class) {
+            SharedPreferences.Editor editor = preferences().edit();
+            for (String key : preferences().getAll().keySet()) {
+                if (key.startsWith("bygram_read_ranges_owner_" + owner + "_")
+                        || key.startsWith("bygram_read_baseline_owner_" + owner + "_")
+                        || key.startsWith("bygram_online_owner_" + owner + "_")) editor.remove(key);
+            }
+            editor.apply();
         }
-        editor.apply();
     }
 
     public static String messageType(TLRPC.Message message) {
@@ -386,11 +436,14 @@ public final class BygramSpyMode {
 
     public static synchronized void pruneSpyData() {
         int cutoff = retentionCutoff();
-        try {
-            editDatabase().delete("revisions", "date <= ?", new String[]{Integer.toString(cutoff)});
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
+        historyQueue.postRunnable(() -> {
+            try {
+                editDatabase().delete("revisions", "date <= ?", new String[]{Integer.toString(cutoff)});
+                latestRevisions.values().removeIf(date -> date <= cutoff);
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        });
         SharedPreferences.Editor editor = preferences().edit();
         for (java.util.Map.Entry<String, ?> item : preferences().getAll().entrySet()) {
             String key = item.getKey();

@@ -8,6 +8,7 @@ import com.exteragram.messenger.config.floating
 import org.telegram.messenger.BygramProfileBackground
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.BygramPreferences
+import org.telegram.messenger.BygramSystemNotices
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.Components.UItem
@@ -31,6 +32,7 @@ class BygramCustomizationActivity(private val page: Int = 0) : BasePreferencesAc
         FOLDERS to R.string.BygramCollapseFolders,
         NAVIGATION to R.string.BygramCollapseNavigation,
         HEADER to R.string.BygramCollapseHeader,
+        BygramSystemNotices.SHOW_TIME to R.string.BygramSystemNoticeTime,
         SNOW_NAVIGATION to R.string.BygramSnowNavigation,
         SNOW_PAGES to R.string.BygramSnowPages
     )
@@ -65,7 +67,7 @@ class BygramCustomizationActivity(private val page: Int = 0) : BasePreferencesAc
             1 -> {
                 items.add(UItem.asHeader(getString(R.string.SearchAllChatsShort)))
                 options.forEachIndexed { index, (key, title) ->
-                    if (index == 3) {
+                    if (key == SNOW_NAVIGATION) {
                         items.add(UItem.asShadow())
                         items.add(UItem.asHeader(getString(R.string.BygramWinterSettings)))
                     }

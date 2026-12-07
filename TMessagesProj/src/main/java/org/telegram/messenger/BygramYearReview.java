@@ -197,7 +197,7 @@ public final class BygramYearReview extends BaseController implements Notificati
     private final Runnable nextPage = this::runNext;
     private final Runnable sync = this::syncReviews;
     private final LinkedHashMap<Conversation, Review> syncPending = new LinkedHashMap<>();
-    private boolean foreground, closed, busy, dialogsDone, ready;
+    private boolean foreground, closed, busy, dialogsDone, ready, accountReviewOpen;
     private boolean syncing, syncScheduled;
     private long openChat;
     private long syncRetryAt, nextLookupAt;
@@ -205,7 +205,7 @@ public final class BygramYearReview extends BaseController implements Notificati
     private long dialogsRetryAt, floodWaitUntil, scheduledAt = Long.MAX_VALUE;
     private Runnable requestTimeout;
     private int requestId;
-    private long priorityId;
+    private long priorityId, scanningDialogId;
     private TLRPC.InputPeer dialogOffsetPeer = new TLRPC.TL_inputPeerEmpty();
 
     private BygramYearReview(int account) {
@@ -219,11 +219,6 @@ public final class BygramYearReview extends BaseController implements Notificati
     private void close() {
         closed = true;
         setRunning(false);
-        if (requestTimeout != null) {
-            AndroidUtilities.cancelRunOnUIThread(requestTimeout);
-            getConnectionsManager().cancelRequest(requestId, true);
-            requestTimeout = null;
-        }
         checkpoints.edit().clear().apply();
         for (int event : EVENTS) getNotificationCenter().removeObserver(this, event);
         listeners.clear();
@@ -239,7 +234,32 @@ public final class BygramYearReview extends BaseController implements Notificati
         if (running) {
             schedule(PAGE_DELAY);
             scheduleSync();
+        } else {
+            cancelScanRequest();
         }
+    }
+
+    private void cancelScanRequest() {
+        if (requestTimeout == null) return;
+        AndroidUtilities.cancelRunOnUIThread(requestTimeout);
+        requestTimeout = null;
+        getConnectionsManager().cancelRequest(requestId, true);
+        busy = false;
+        setScanningDialog(0);
+    }
+
+    public void watchAccount(boolean watching) {
+        accountReviewOpen = watching;
+        if (!watching && (priorityId == 0 || scanningDialogId != priorityId)) {
+            cancelScanRequest();
+        }
+        schedule(0);
+    }
+
+    public void releasePriority(long id) {
+        if (priorityId != id) return;
+        priorityId = 0;
+        if (!accountReviewOpen) cancelScanRequest();
     }
 
     public void addListener(Runnable listener) {
@@ -260,11 +280,9 @@ public final class BygramYearReview extends BaseController implements Notificati
     }
 
     public void prioritize(long id) {
-        if (id == selfId) {
-            priorityId = 0;
-            return;
-        }
+        if (id == selfId) return;
         if (!DialogObject.isUserDialog(id)) return;
+        if (!accountReviewOpen && scanningDialogId != id) cancelScanRequest();
         priorityId = id;
         Conversation conversation = conversation(id);
         if (conversation.exists == null || conversation.review == null && Boolean.TRUE.equals(conversation.exists)) {
@@ -338,8 +356,21 @@ public final class BygramYearReview extends BaseController implements Notificati
         return historyProgress(conversation == null ? null : conversation.scan);
     }
 
-    public boolean isRateLimited() {
-        return floodWaitUntil > SystemClock.elapsedRealtime();
+    public String getProgressStatus(long id) {
+        if (floodWaitUntil > SystemClock.elapsedRealtime()) {
+            return LocaleController.getString(R.string.BygramYearRateLimited);
+        }
+        if (scanningDialogId != 0 && (id == selfId || id == scanningDialogId)) {
+            String name = BygramChatPrivacy.hidesNotification(currentAccount, scanningDialogId)
+                    ? "" : DialogObject.getName(currentAccount, scanningDialogId);
+            if (!name.isEmpty()) return LocaleController.formatString(R.string.BygramYearScanningChat, name);
+            return LocaleController.getString(R.string.BygramYearScanningHistory);
+        }
+        if (id == selfId && !dialogsDone) {
+            return LocaleController.getString(folder == 0
+                    ? R.string.BygramYearListingDialogs : R.string.BygramYearListingArchive);
+        }
+        return LocaleController.getString(R.string.BygramYearWaitingForHistory);
     }
 
     private int historyProgress(Scan scan) {
@@ -354,6 +385,7 @@ public final class BygramYearReview extends BaseController implements Notificati
             prioritize(id);
         } else if (openChat == id) {
             openChat = 0;
+            releasePriority(id);
         }
     }
 
@@ -542,7 +574,7 @@ public final class BygramYearReview extends BaseController implements Notificati
     }
 
     private void schedule(long delay) {
-        if (!foreground || busy || closed) return;
+        if (!foreground || busy || closed || !accountReviewOpen && priorityId == 0) return;
         long now = SystemClock.elapsedRealtime();
         long at = Math.max(now + delay, floodWaitUntil);
         if (scheduledAt <= at) return;
@@ -551,14 +583,15 @@ public final class BygramYearReview extends BaseController implements Notificati
         AndroidUtilities.runOnUIThread(nextPage, at - now);
     }
 
-    private void sendScanRequest(TLObject request, RequestDelegate callback) {
+    private void sendScanRequest(TLObject request, Conversation conversation, RequestDelegate callback) {
         busy = true;
         Runnable timeout = () -> {
-            requestTimeout = null;
-            getConnectionsManager().cancelRequest(requestId, true);
-            busy = false;
+            long retryAt = SystemClock.elapsedRealtime() + RETRY_DELAY;
+            if (conversation == null) dialogsRetryAt = retryAt;
+            else conversation.retryAt = retryAt;
+            cancelScanRequest();
             FileLog.d("BYgram year review timed out: " + request.getClass().getSimpleName());
-            schedule(RETRY_DELAY);
+            schedule(PAGE_DELAY);
         };
         requestTimeout = timeout;
         requestId = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
@@ -596,6 +629,12 @@ public final class BygramYearReview extends BaseController implements Notificati
             loadHistory(priority);
             return;
         }
+        if (!accountReviewOpen) {
+            if (priority != null && pending.contains(priority)) {
+                schedule(Math.max(PAGE_DELAY, priority.retryAt - now));
+            }
+            return;
+        }
         if (!dialogsDone && dialogsRetryAt <= now) {
             loadDialogs();
             return;
@@ -616,6 +655,7 @@ public final class BygramYearReview extends BaseController implements Notificati
     }
 
     private void loadDialogs() {
+        setScanningDialog(0);
         TLRPC.TL_messages_getDialogs request = new TLRPC.TL_messages_getDialogs();
         request.flags |= 2;
         request.folder_id = folder;
@@ -624,7 +664,7 @@ public final class BygramYearReview extends BaseController implements Notificati
         request.offset_peer = dialogOffsetPeer;
         request.exclude_pinned = dialogOffsetId != 0;
         request.limit = PAGE;
-        sendScanRequest(request, (response, error) -> {
+        sendScanRequest(request, null, (response, error) -> {
             if (!(response instanceof TLRPC.messages_Dialogs dialogs) || response instanceof TLRPC.TL_messages_dialogsNotModified) {
                 dialogsRetryAt = SystemClock.elapsedRealtime() + RETRY_DELAY;
                 schedule(PAGE_DELAY);
@@ -679,7 +719,14 @@ public final class BygramYearReview extends BaseController implements Notificati
         });
     }
 
+    private void setScanningDialog(long id) {
+        if (scanningDialogId == id) return;
+        scanningDialogId = id;
+        publish();
+    }
+
     private void loadHistory(Conversation conversation) {
+        setScanningDialog(conversation.id);
         if (conversation.scan == null) {
             conversation.scan = new Scan(conversation.needsFullScan ? null : conversation.review);
             conversation.needsFullScan = false;
@@ -690,7 +737,7 @@ public final class BygramYearReview extends BaseController implements Notificati
         request.limit = PAGE;
         request.offset_id = scan.offset;
         request.min_id = scan.afterId;
-        sendScanRequest(request, (response, error) -> {
+        sendScanRequest(request, conversation, (response, error) -> {
             if (scan.invalidated) {
                 conversation.scan = null;
             } else if (response instanceof TLRPC.messages_Messages history) {
@@ -701,6 +748,7 @@ public final class BygramYearReview extends BaseController implements Notificati
                 finish(conversation, new Scan(null), false);
             } else {
                 conversation.retryAt = SystemClock.elapsedRealtime() + RETRY_DELAY;
+                setScanningDialog(0);
             }
             schedule(PAGE_DELAY);
         });
@@ -800,6 +848,7 @@ public final class BygramYearReview extends BaseController implements Notificati
     }
 
     private void finish(Conversation conversation, Scan scan, boolean exists) {
+        scanningDialogId = 0;
         conversation.review = new Review(scan.sent, scan.received, scan.firstId, scan.lastId);
         conversation.exists = exists;
         conversation.scan = null;
@@ -822,6 +871,7 @@ public final class BygramYearReview extends BaseController implements Notificati
 
     private void refresh(long peer, boolean full) {
         if (!DialogObject.isUserDialog(peer) && !DialogObject.isChatDialog(peer)) return;
+        if (!accountReviewOpen && !dialogsDone && peer != priorityId && !conversations.containsKey(peer)) return;
         Conversation conversation = conversation(peer);
         TLRPC.Chat chat = peer < 0 ? getMessagesController().getChat(-peer) : null;
         if (chat != null) conversation.channel = ChatObject.isChannel(chat);

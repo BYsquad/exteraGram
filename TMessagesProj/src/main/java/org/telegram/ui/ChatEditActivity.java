@@ -86,6 +86,8 @@ import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextDetailCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextSettingsCell;
+import org.telegram.messenger.BygramFlame;
+import org.telegram.ui.Components.BygramFlameStats;
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AvatarDrawable;
@@ -1299,6 +1301,13 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
             }
 
             infoContainer.addView(reactionsCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            if (!isChannel && BygramFlame.canManagePet(currentAccount, -chatId)) {
+                TextCell petCell = new TextCell(context);
+                petCell.setTextAndIcon(getString(R.string.BygramFlamePet), R.drawable.msg_mini_fireon, true);
+                ThemeBind.selectorBackground(petCell, Theme.getSelectorDrawable(false), null, ThemeBind.of(Theme.key_listSelector));
+                petCell.setOnClickListener(v -> BygramFlameStats.showGroupSettings(this, currentAccount, -chatId));
+                infoContainer.addView(petCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            }
             if (welcomeMessagesCell != null) {
                 infoContainer.addView(welcomeMessagesCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             }

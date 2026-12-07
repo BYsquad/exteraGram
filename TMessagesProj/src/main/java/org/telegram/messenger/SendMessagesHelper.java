@@ -3253,6 +3253,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             if (!retry) {
                 if (messageObject.editingMessage != null) {
                     String oldMessge = newMsg.message;
+                    BygramNoticeReply notice = BygramNoticeReply.of(newMsg);
                     newMsg.message = messageObject.editingMessage.toString();
                     messageObject.caption = null;
                     if (type == 1) {
@@ -3280,6 +3281,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             }
                         }
                         messageObject.generateCaption();
+                    }
+                    if (notice != null && BygramNoticeReply.read(newMsg.message, newMsg.entities) == null) {
+                        if ((newMsg.flags & TLRPC.MESSAGE_FLAG_HAS_ENTITIES) == 0) newMsg.entities = new ArrayList<>();
+                        newMsg.message = notice.appendTo(newMsg.message, newMsg.entities);
+                        newMsg.flags |= TLRPC.MESSAGE_FLAG_HAS_ENTITIES;
                     }
                 }
 
@@ -4560,6 +4566,16 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         }
         if (richMessage != null && DialogObject.isEncryptedDialog(peer)) {
             return;
+        }
+        if (retryMessageObject == null && replyToMsg != null && replyToMsg.bygramNoticeTarget != null) {
+            BygramNoticeReply notice = replyToMsg.bygramNoticeTarget;
+            replyToMsg = replyToTopMsg;
+            entities = entities == null ? new ArrayList<>() : new ArrayList<>(entities);
+            if (message != null && !message.isEmpty()) {
+                message = notice.appendTo(message, entities);
+            } else {
+                caption = notice.appendTo(caption, entities);
+            }
         }
         if (message == null && caption == null && richMessage == null) {
             caption = "";

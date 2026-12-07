@@ -6158,6 +6158,10 @@ public class MessagesStorage extends BaseController {
         return bygramSpyOnlyDialogs.contains(did);
     }
 
+    public boolean isBygramArchivedChat(long did) {
+        return DialogObject.isChatDialog(did) && isBygramSpyOnlyDialog(did);
+    }
+
     void clearBygramSpyOnlyDialog(long did) {
         bygramSpyOnlyDialogs.remove(did);
     }
@@ -6532,100 +6536,143 @@ public class MessagesStorage extends BaseController {
     }
 
     // 0: nothing to retain, 1: live history, 2: only Spy copies remain.
-    public int getBygramDialogRetentionStateSync(long dialogId) {
-        return getBygramDialogRetentionStateSync(dialogId, BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_OWN_DELETED));
+    public void getBygramDialogRetentionState(long dialogId, Utilities.Callback<Integer> callback) {
+        long owner = getUserConfig().getClientUserId();
+        storageQueue.postRunnable(() -> {
+            int state = getBygramDialogRetentionStateInternal(dialogId, true);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (owner == getUserConfig().getClientUserId()) callback.run(state);
+            });
+        });
     }
 
-    public int getBygramDialogRetentionStateSync(long dialogId, boolean keepOwn) {
+    public void prepareBygramDialogDeletion(long dialogId, boolean clearHistory, boolean recordChatDeletion,
+                                             Utilities.Callback2<Integer, Integer> callback) {
+        long owner = getUserConfig().getClientUserId();
+        boolean keepOwn = !clearHistory || BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_OWN_DELETED);
+        storageQueue.postRunnable(() -> {
+            if (owner == 0 || owner != getUserConfig().getClientUserId()) return;
+            int state = getBygramDialogRetentionStateInternal(dialogId, keepOwn);
+            int maxId = 0;
+            if (state == 1) {
+                SQLiteCursor cursor = null;
+                try {
+                    cursor = database.queryFinalized("SELECT MAX(mid) FROM messages_v2 WHERE uid = ?", dialogId);
+                    if (cursor.next()) maxId = cursor.intValue(0);
+                } catch (Exception e) {
+                    checkSQLException(e);
+                    state = -1;
+                } finally {
+                    if (cursor != null) cursor.dispose();
+                }
+                if (state == 1 && (owner != getUserConfig().getClientUserId()
+                        || !markDialogMessagesAsBygramDeletedInternal(dialogId, keepOwn, recordChatDeletion))) {
+                    state = -1;
+                }
+            }
+            int result = state;
+            int lastId = maxId;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (owner == getUserConfig().getClientUserId()) callback.run(result, lastId);
+            });
+        });
+    }
+
+    private int getBygramDialogRetentionStateInternal(long dialogId, boolean keepOwn) {
         if (!BygramSpyMode.isHistoryAllowed(currentAccount, dialogId)) return 0;
-        int[] state = {1};
-        CountDownLatch latch = new CountDownLatch(1);
-        storageQueue.postRunnable(() -> {
-            SQLiteCursor cursor = null;
-            try {
-                cursor = database.queryFinalized("SELECT out, custom_params FROM messages_v2 WHERE uid = ?", dialogId);
-                boolean hasSaved = false, hasLive = false, canKeep = false;
-                while (cursor.next()) {
-                    TLRPC.Message message = new TLRPC.TL_message();
-                    NativeByteBuffer params = cursor.byteBufferValue(1);
-                    try {
-                        MessageCustomParamsHelper.readLocalParams(message, params);
-                    } finally {
-                        if (params != null) params.reuse();
-                    }
-                    boolean saved = message.bygramDeleted;
-                    hasSaved |= saved;
-                    hasLive |= !saved;
-                    canKeep |= saved || keepOwn || dialogId != getUserConfig().getClientUserId() && cursor.intValue(0) == 0;
-                    if (hasLive && canKeep) break;
-                }
-                state[0] = hasSaved && !hasLive ? 2 : canKeep ? 1 : 0;
-            } catch (Exception e) {
-                checkSQLException(e);
-            } finally {
-                if (cursor != null) cursor.dispose();
-                latch.countDown();
-            }
-        });
+        SQLiteCursor cursor = null;
         try {
-            latch.await();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            cursor = database.queryFinalized("SELECT out, custom_params FROM messages_v2 WHERE uid = ?", dialogId);
+            boolean hasSaved = false, hasLive = false, canKeep = false;
+            while (cursor.next()) {
+                TLRPC.Message message = new TLRPC.TL_message();
+                NativeByteBuffer params = cursor.byteBufferValue(1);
+                try {
+                    MessageCustomParamsHelper.readLocalParams(message, params);
+                } finally {
+                    if (params != null) params.reuse();
+                }
+                boolean saved = message.bygramDeleted;
+                hasSaved |= saved;
+                hasLive |= !saved;
+                canKeep |= saved || keepOwn || dialogId != getUserConfig().getClientUserId() && cursor.intValue(0) == 0;
+                if (hasLive && canKeep) break;
+            }
+            return hasSaved && !hasLive ? 2 : canKeep ? 1 : 0;
+        } catch (Exception e) {
+            checkSQLException(e);
+            return -1;
+        } finally {
+            if (cursor != null) cursor.dispose();
         }
-        return state[0];
     }
 
-    public void markDialogMessagesAsBygramDeleted(long dialogId, boolean respectOwnDeletionSetting, boolean recordChatDeletion) {
+    private void markDialogMessagesAsBygramDeleted(long dialogId, boolean respectOwnDeletionSetting, boolean recordChatDeletion) {
+        long owner = getUserConfig().getClientUserId();
+        boolean keepOwn = !respectOwnDeletionSetting || BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_OWN_DELETED);
         storageQueue.postRunnable(() -> {
-            if (!BygramSpyMode.isHistoryAllowed(currentAccount, dialogId)) return;
-            ArrayList<Integer> messageIds = new ArrayList<>();
-            ArrayList<Integer> removeIds = new ArrayList<>();
-            SQLiteCursor cursor = null;
-            try {
-                database.executeFast("INSERT OR IGNORE INTO messages_v2 (" + BYGRAM_SPY_COLUMNS + ") " +
-                        "SELECT " + BYGRAM_SPY_COLUMNS + " FROM bygram_spy_messages WHERE uid = " + dialogId).stepThis().dispose();
-                cursor = database.queryFinalized("SELECT mid, out FROM messages_v2 WHERE uid = ? ORDER BY date DESC, mid DESC", dialogId);
-                while (cursor.next()) {
-                    int id = cursor.intValue(0);
-                    if (respectOwnDeletionSetting && (dialogId == getUserConfig().getClientUserId() || cursor.intValue(1) != 0) && !BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_OWN_DELETED)
-                            && !getMessageWithCustomParamsOnlyInternal(id, dialogId).bygramDeleted) {
-                        removeIds.add(id);
-                    } else {
-                        messageIds.add(id);
-                    }
-                }
-                for (int messageId : messageIds) markMessageAsBygramDeletedInternal(dialogId, messageId);
-                int anchorId = messageIds.isEmpty() ? 0 : messageIds.get(0);
-                int deletedAt = getConnectionsManager().getCurrentTime();
-                boolean newDeletion = false;
-                if (recordChatDeletion && anchorId != 0) {
-                    TLRPC.Message anchor = getMessageWithCustomParamsOnlyInternal(anchorId, dialogId);
-                    if (anchor.bygramChatDeletedAt == 0) {
-                        anchor.id = anchorId;
-                        anchor.bygramChatDeletedAt = deletedAt;
-                        updateMessageCustomParamsInternal(dialogId, anchor);
-                        newDeletion = true;
-                    }
-                }
-                if (!removeIds.isEmpty()) {
-                    long channelId = DialogObject.isChatDialog(dialogId) && ChatObject.isChannel(getMessagesController().getChat(-dialogId)) ? -dialogId : 0;
-                    markMessagesAsDeletedInternal(dialogId, removeIds, true, 0, 0);
-                    updateDialogsWithDeletedMessagesInternal(dialogId, channelId, removeIds, null);
-                    AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(
-                            NotificationCenter.messagesDeleted, removeIds, channelId, false));
-                }
-                boolean notifyDeletion = newDeletion;
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (notifyDeletion) getNotificationsController().notifyBygramDeletion(dialogId, 0, 0, true);
-                    getNotificationCenter().postNotificationName(NotificationCenter.bygramMessagesDeleted,
-                            dialogId, messageIds, anchorId, notifyDeletion ? deletedAt : 0);
-                });
-            } catch (Exception e) {
-                checkSQLException(e);
-            } finally {
-                if (cursor != null) cursor.dispose();
+            if (owner != 0 && owner == getUserConfig().getClientUserId()) {
+                markDialogMessagesAsBygramDeletedInternal(dialogId, keepOwn, recordChatDeletion);
             }
         });
+    }
+
+    private boolean markDialogMessagesAsBygramDeletedInternal(long dialogId, boolean keepOwn, boolean recordChatDeletion) {
+        if (!BygramSpyMode.isHistoryAllowed(currentAccount, dialogId)) return false;
+        long owner = getUserConfig().getClientUserId();
+        ArrayList<Integer> messageIds = new ArrayList<>();
+        ArrayList<Integer> removeIds = new ArrayList<>();
+        SQLiteCursor cursor = null;
+        try {
+            database.executeFast("INSERT OR IGNORE INTO messages_v2 (" + BYGRAM_SPY_COLUMNS + ") " +
+                    "SELECT " + BYGRAM_SPY_COLUMNS + " FROM bygram_spy_messages WHERE uid = " + dialogId).stepThis().dispose();
+            cursor = database.queryFinalized("SELECT mid, out FROM messages_v2 WHERE uid = ? ORDER BY date DESC, mid DESC", dialogId);
+            while (cursor.next()) {
+                int id = cursor.intValue(0);
+                if (!keepOwn && (dialogId == owner || cursor.intValue(1) != 0)
+                        && !getMessageWithCustomParamsOnlyInternal(id, dialogId).bygramDeleted) {
+                    removeIds.add(id);
+                } else {
+                    messageIds.add(id);
+                }
+            }
+            for (int messageId : messageIds) markMessageAsBygramDeletedInternal(dialogId, messageId);
+            int anchorId = messageIds.isEmpty() ? 0 : messageIds.get(0);
+            int deletedAt = getConnectionsManager().getCurrentTime();
+            boolean newDeletion = false;
+            if (recordChatDeletion && anchorId != 0) {
+                TLRPC.Message anchor = getMessageWithCustomParamsOnlyInternal(anchorId, dialogId);
+                if (anchor.bygramChatDeletedAt == 0) {
+                    anchor.id = anchorId;
+                    anchor.bygramChatDeletedAt = deletedAt;
+                    updateMessageCustomParamsInternal(dialogId, anchor);
+                    newDeletion = true;
+                }
+            }
+            if (!removeIds.isEmpty()) {
+                long channelId = DialogObject.isChatDialog(dialogId) && ChatObject.isChannel(getMessagesController().getChat(-dialogId)) ? -dialogId : 0;
+                markMessagesAsDeletedInternal(dialogId, removeIds, true, 0, 0);
+                updateDialogsWithDeletedMessagesInternal(dialogId, channelId, removeIds, null);
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (owner == getUserConfig().getClientUserId()) {
+                        getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, removeIds, channelId, false);
+                    }
+                });
+            }
+            boolean notifyDeletion = newDeletion;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (owner != getUserConfig().getClientUserId()) return;
+                if (notifyDeletion) getNotificationsController().notifyBygramDeletion(dialogId, 0, 0, true);
+                getNotificationCenter().postNotificationName(NotificationCenter.bygramMessagesDeleted,
+                        dialogId, messageIds, anchorId, notifyDeletion ? deletedAt : 0);
+            });
+            return true;
+        } catch (Exception e) {
+            checkSQLException(e);
+            return false;
+        } finally {
+            if (cursor != null) cursor.dispose();
+        }
     }
 
     public long getNonChannelDialogIdForMessageSync(int messageId) {
@@ -9914,6 +9961,7 @@ public class MessagesStorage extends BaseController {
         final boolean scheduled = mode == ChatActivity.MODE_SCHEDULED;
         final boolean quickReplies = mode == ChatActivity.MODE_QUICK_REPLIES;
         final boolean welcomeMessages = mode == ChatActivity.MODE_WELCOME_MESSAGES;
+        final boolean archivedChat = mode == ChatActivity.MODE_DEFAULT && threadMessageId == 0 && isBygramArchivedChat(dialogId);
         try {
             ArrayList<Long> usersToLoad = new ArrayList<>();
             ArrayList<Long> chatsToLoad = new ArrayList<>();
@@ -10101,7 +10149,37 @@ public class MessagesStorage extends BaseController {
             } else {
                 boolean withEphemeralMessages = false;
 
-                if (!DialogObject.isEncryptedDialog(dialogId)) {
+                if (archivedChat) {
+                    // Network history gaps do not delimit the copy saved on this device.
+                    isEnd = true;
+                    if (load_type == LOAD_AROUND_DATE && offset_date != 0) {
+                        SQLiteCursor dateCursor = database.queryFinalized(
+                                "SELECT mid FROM messages_v2 WHERE uid = ? AND date <= ? ORDER BY date DESC, mid DESC LIMIT 1",
+                                dialogId, offset_date);
+                        try {
+                            if (dateCursor.next()) {
+                                max_id_override = messageMaxId = dateCursor.intValue(0);
+                            }
+                        } finally {
+                            dateCursor.dispose();
+                        }
+                    }
+                    String archiveSelect = messageSelect + " WHERE m.uid = ?";
+                    if ((load_type == LOAD_AROUND_MESSAGE || load_type == LOAD_AROUND_DATE) && messageMaxId != 0) {
+                        cursor = database.queryFinalized(
+                                "SELECT * FROM (" + archiveSelect + " AND m.mid <= ? ORDER BY m.mid DESC LIMIT ?) UNION ALL " +
+                                "SELECT * FROM (" + archiveSelect + " AND m.mid > ? ORDER BY m.mid ASC LIMIT ?)",
+                                dialogId, messageMaxId, (count + 1) / 2, dialogId, messageMaxId, count / 2);
+                    } else if (load_type == LOAD_FORWARD) {
+                        cursor = database.queryFinalized(archiveSelect + " AND m.mid > ? ORDER BY m.mid ASC LIMIT ?",
+                                dialogId, messageMaxId, count);
+                    } else if (messageMaxId != 0) {
+                        cursor = database.queryFinalized(archiveSelect + " AND m.mid < ? ORDER BY m.mid DESC LIMIT ?",
+                                dialogId, messageMaxId, count);
+                    } else {
+                        cursor = database.queryFinalized(archiveSelect + " ORDER BY m.mid DESC LIMIT ?", dialogId, count);
+                    }
+                } else if (!DialogObject.isEncryptedDialog(dialogId)) {
                     if (load_type == LOAD_AROUND_MESSAGE && minDate == 0) {
                         if (threadMessageId == 0) {
                             cursor = database.queryFinalized("SELECT inbox_max, unread_count, date, unread_count_i FROM dialogs WHERE did = " + dialogId);
@@ -10834,14 +10912,14 @@ public class MessagesStorage extends BaseController {
                         }
                     }
 
-                    if ((load_type == 3 || load_type == 4 || load_type == 2 && queryFromServer && !unreadCountIsLocal) && !res.messages.isEmpty()) {
+                    if (!archivedChat && (load_type == 3 || load_type == 4 || load_type == 2 && queryFromServer && !unreadCountIsLocal) && !res.messages.isEmpty()) {
                         if (!(minId <= max_id_query && maxId >= max_id_query)) {
                             usersToLoad.clear();
                             chatsToLoad.clear();
                             res.messages.clear();
                         }
                     }
-                    if ((load_type == 4 || load_type == 3) && res.messages.size() == 1) {
+                    if (!archivedChat && (load_type == 4 || load_type == 3) && res.messages.size() == 1) {
                         res.messages.clear();
                     }
                 }

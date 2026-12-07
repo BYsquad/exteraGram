@@ -10676,7 +10676,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         super.onPause();
         bygramProfileViewsGeneration++;
         AndroidUtilities.cancelRunOnUIThread(refreshBygramProfileViews);
-        if (bygramYearReview != null) bygramYearReview.removeListener(updateYearReviewItem);
+        if (bygramYearReview != null) {
+            bygramYearReview.removeListener(updateYearReviewItem);
+            bygramYearReview.releasePriority(userId);
+        }
         pauseBygramBackground();
         bygramProfileVisible = false;
         AndroidUtilities.cancelRunOnUIThread(refreshBygramProfileActivity);

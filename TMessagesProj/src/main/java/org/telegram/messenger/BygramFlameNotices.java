@@ -13,9 +13,9 @@ import java.util.List;
 
 public final class BygramFlameNotices {
     public record Notice(int lostDay, int date, int messageId, long restoredBy, int remaining,
-                         long renameId, long renamedBy, String petName) implements TimelineNotice {
+                         long renameId, long renamedBy, String petName, boolean outfitChanged, boolean clothingFitted) implements TimelineNotice {
         public Notice(int lostDay, int date, int messageId, long restoredBy, int remaining) {
-            this(lostDay, date, messageId, restoredBy, remaining, 0, 0, "");
+            this(lostDay, date, messageId, restoredBy, remaining, 0, 0, "", false, false);
         }
 
         public boolean isRestoration() {
@@ -29,6 +29,11 @@ public final class BygramFlameNotices {
         public String text(int account, long userId) {
             if (renameId > 0) {
                 String author = DialogObject.getName(account, renamedBy);
+                if (outfitChanged) {
+                    if (author.isEmpty()) author = Long.toString(renamedBy);
+                    return LocaleController.formatString(clothingFitted
+                            ? R.string.BygramFlamePetClothingFitted : R.string.BygramFlamePetOutfitChanged, author);
+                }
                 return petName.isEmpty()
                         ? LocaleController.formatString(R.string.BygramFlamePetNameReset, author)
                         : LocaleController.formatString(R.string.BygramFlamePetRenamed, author, petName);
@@ -102,7 +107,7 @@ public final class BygramFlameNotices {
         this.account = account;
         this.userId = UserConfig.getInstance(account).getClientUserId();
         this.dialogId = dialogId;
-        preferences = ApplicationLoader.applicationContext.getSharedPreferences("bygram_flame_notices", Context.MODE_PRIVATE);
+        preferences = preferences();
         key = userId + "_" + dialogId;
         restoreCursor = preferences.getLong(key + "_restore_cursor", 0);
         try {
@@ -110,14 +115,23 @@ public final class BygramFlameNotices {
             for (int i = 0; i < data.length(); i++) {
                 JSONArray row = data.getJSONArray(i);
                 long renameId = row.optLong(5);
-                notices.add(new Notice(row.getInt(0), row.getInt(1), row.getInt(2), row.getLong(3), row.getInt(4),
-                        renameId, row.optLong(6), row.optString(7)));
+                Notice notice = new Notice(row.getInt(0), row.getInt(1), row.getInt(2), row.getLong(3), row.getInt(4),
+                        renameId, row.optLong(6), row.optString(7), row.optBoolean(8), row.optBoolean(9));
+                if (notice.renameId() > 0 || notice.isRestoration() || notice.isPermanentLoss()) notices.add(notice);
                 renameCursor = Math.max(renameCursor, renameId);
             }
         } catch (JSONException error) {
             FileLog.e(error);
         }
         latest = notices.stream().min(ORDER).orElse(null);
+    }
+
+    private static SharedPreferences preferences() {
+        return ApplicationLoader.applicationContext.getSharedPreferences("bygram_flame_notices", Context.MODE_PRIVATE);
+    }
+
+    static int outfitDate(long userId, long dialogId) {
+        return preferences().getInt(userId + "_" + dialogId + "_outfit_date", 0);
     }
 
     Notice latest() {
@@ -133,11 +147,14 @@ public final class BygramFlameNotices {
     }
 
     public String latestPetName() {
-        if (renameCursor == 0) return "";
+        Notice latestName = null;
         for (Notice notice : notices) {
-            if (notice.renameId() == renameCursor) return notice.petName();
+            if (notice.renameId() > 0 && !notice.outfitChanged()
+                    && (latestName == null || notice.renameId() > latestName.renameId())) {
+                latestName = notice;
+            }
         }
-        return "";
+        return latestName == null ? "" : latestName.petName();
     }
 
     public long restoreCursor() {
@@ -172,13 +189,13 @@ public final class BygramFlameNotices {
         if (day <= 0 || lostDay <= 0 || author <= 0) return false;
         int date = event.optInt("date", Math.min((int) (System.currentTimeMillis() / 1000),
                 BygramFlame.startOfDay(day + 1) - 1));
-        append(new Notice(lostDay, BygramFlame.startOfDay(lostDay + 2), 0, 0, 0));
         return append(new Notice(lostDay, date, Integer.MAX_VALUE, author, event.optInt("remaining")));
     }
 
     public boolean addRenames(JSONArray events) {
         if (events == null) return false;
         long previous = renameCursor;
+        Notice newestOutfit = null;
         for (int i = 0; i < events.length(); i++) {
             JSONObject event = events.optJSONObject(i);
             if (event == null) continue;
@@ -186,11 +203,21 @@ public final class BygramFlameNotices {
             int date = event.optInt("date");
             long author = event.optLong("user_id");
             if (id <= renameCursor || date <= 0 || author <= 0) continue;
-            notices.add(new Notice(0, date, Integer.MAX_VALUE, 0, 0, id, author, event.optString("name")));
+            boolean outfitChanged = "outfit".equals(event.optString("kind"));
+            if (!outfitChanged && !event.has("name")) continue;
+            Notice notice = new Notice(0, date, Integer.MAX_VALUE, 0, 0, id, author,
+                    event.optString("name"), outfitChanged, outfitChanged && event.optBoolean("clothing_fitted"));
+            notices.add(notice);
+            if (outfitChanged && (newestOutfit == null || ORDER.compare(notice, newestOutfit) < 0)) {
+                newestOutfit = notice;
+            }
             renameCursor = id;
         }
         if (previous == renameCursor) return false;
         save();
+        if (newestOutfit != null) {
+            BygramSystemNotices.outfitChanged(account, userId, dialogId, newestOutfit);
+        }
         return true;
     }
 
@@ -207,12 +234,6 @@ public final class BygramFlameNotices {
         return append(new Notice(burnedDay, BygramFlame.startOfDay(burnedDay + 3), 0, 0, -1));
     }
 
-    public boolean add(Notice notice) {
-        if (!append(notice)) return false;
-        save();
-        return true;
-    }
-
     private boolean append(Notice notice) {
         if (notice.lostDay <= 0) return false;
         for (Notice entry : notices) {
@@ -225,11 +246,15 @@ public final class BygramFlameNotices {
     private void save() {
         notices.sort(ORDER);
         JSONArray data = new JSONArray();
+        int outfitDate = 0;
         for (Notice entry : notices) {
+            if (outfitDate == 0 && entry.outfitChanged()) outfitDate = entry.date();
             data.put(new JSONArray().put(entry.lostDay).put(entry.date).put(entry.messageId)
-                    .put(entry.restoredBy).put(entry.remaining).put(entry.renameId).put(entry.renamedBy).put(entry.petName));
+                    .put(entry.restoredBy).put(entry.remaining).put(entry.renameId).put(entry.renamedBy)
+                    .put(entry.petName).put(entry.outfitChanged).put(entry.clothingFitted));
         }
-        preferences.edit().putString(key, data.toString()).putLong(key + "_restore_cursor", restoreCursor).apply();
+        preferences.edit().putString(key, data.toString()).putLong(key + "_restore_cursor", restoreCursor)
+                .putInt(key + "_outfit_date", outfitDate).apply();
         if (!notices.isEmpty() && latest != notices.get(0)) {
             latest = notices.get(0);
             BygramSystemNotices.flameChanged(account, userId, dialogId, latest);

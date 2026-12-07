@@ -23,7 +23,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-import java.net.HttpURLConnection;
 
 public final class BygramProfileBackground {
     private static final int LIMIT = 10 * 1024 * 1024;
@@ -112,19 +111,16 @@ public final class BygramProfileBackground {
                 callback.run();
                 return;
             }
-            Utilities.globalQueue.postRunnable(() -> {
-                try {
-                    byte[] data = download(userId, revision);
-                    if (!hasLocal(userId) && !prefs().contains("bygram_background_private_" + userId)) {
-                        write(userId, data);
-                        prefs().edit().putBoolean("bygram_background_private_" + userId, false)
-                                .putBoolean("bygram_background_stretch_" + userId, metadata.optBoolean("full_profile")).apply();
-                    }
-                } catch (Exception error) {
-                    FileLog.e(error);
-                }
-                AndroidUtilities.runOnUIThread(callback);
-            });
+            BygramNetwork.enqueue(BygramNetwork.IMAGES, 35_000,
+                    remainingMs -> {
+                        byte[] data = download(userId, revision, remainingMs);
+                        if (!hasLocal(userId) && !prefs().contains("bygram_background_private_" + userId)) {
+                            write(userId, data);
+                            prefs().edit().putBoolean("bygram_background_private_" + userId, false)
+                                    .putBoolean("bygram_background_stretch_" + userId, metadata.optBoolean("full_profile")).apply();
+                        }
+                        return data;
+                    }, result -> callback.run());
         });
     }
 
@@ -153,17 +149,9 @@ public final class BygramProfileBackground {
         }
     }
 
-    private static byte[] download(long profile, String revision) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) BygramAccountService.profileBackgroundUrl(profile, revision).openConnection();
-        try {
-            connection.setConnectTimeout(7000);
-            connection.setReadTimeout(25000);
-            try (InputStream stream = connection.getInputStream()) {
-                return read(stream);
-            }
-        } finally {
-            connection.disconnect();
-        }
+    private static byte[] download(long profile, String revision, long remainingMs) throws Exception {
+        return BygramNetwork.get(BygramAccountService.profileBackgroundUrl(profile, revision).toString(),
+                remainingMs, BygramProfileBackground::read);
     }
 
     public static void load(long currentUser, long profile, Utilities.Callback<Background> callback) {
@@ -178,7 +166,8 @@ public final class BygramProfileBackground {
         fetchMetadata(profile, response -> {
             String revision = response == null ? "" : response.optString("revision");
             if (!revision.matches("[0-9a-f]{64}")) callback.run(null);
-            else decodeAsync(() -> download(profile, revision), response.optBoolean("full_profile"), callback);
+            else BygramNetwork.enqueue(BygramNetwork.IMAGES, 35_000,
+                    remainingMs -> decode(download(profile, revision, remainingMs), response.optBoolean("full_profile")), callback);
         });
     }
 
@@ -204,6 +193,7 @@ public final class BygramProfileBackground {
         if (!("image/gif".equals(mime) || "image/jpeg".equals(mime) || "image/png".equals(mime) || "image/webp".equals(mime))) return null;
         if (Build.VERSION.SDK_INT >= 28) {
             Drawable image = ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(data)), (decoder, info, source) -> {
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int max = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
                 if (max > 1600) decoder.setTargetSampleSize((max + 1599) / 1600);
             });

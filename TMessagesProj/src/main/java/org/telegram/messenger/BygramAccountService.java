@@ -5,13 +5,7 @@ import org.json.JSONObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.ConnectionsManager;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.app.Notification;
@@ -149,23 +143,12 @@ public final class BygramAccountService {
                 }
                 Bitmap fallback = avatarBitmap(avatar);
                 // ponytail: avatar downloads share the global queue; use a bounded pool if large visitor lists become common.
-                Utilities.globalQueue.postRunnable(() -> {
-                    Bitmap downloaded = null;
-                    HttpURLConnection connection = null;
-                    try {
-                        connection = (HttpURLConnection) new URL(avatarUrl).openConnection();
-                        connection.setConnectTimeout(4000); connection.setReadTimeout(4000);
-                        if (connection.getResponseCode() == 200) {
-                            try (InputStream stream = connection.getInputStream()) { downloaded = BitmapFactory.decodeStream(stream); }
-                        }
-                    } catch (Exception error) { FileLog.e(error); }
-                    finally { if (connection != null) connection.disconnect(); }
-                    Bitmap image = downloaded == null ? fallback : downloaded;
-                    AndroidUtilities.runOnUIThread(() -> {
-                        try { notifyProfileView(account, ownerId, viewerId, name, image); }
-                        finally { finished.run(); }
-                    });
-                });
+                BygramNetwork.enqueue(BygramNetwork.IMAGES, 8_000,
+                        remainingMs -> BygramNetwork.get(avatarUrl, remainingMs, BitmapFactory::decodeStream),
+                        downloaded -> {
+                            try { notifyProfileView(account, ownerId, viewerId, name, downloaded == null ? fallback : downloaded); }
+                            finally { finished.run(); }
+                        });
             }
         });
     }
@@ -341,54 +324,28 @@ public final class BygramAccountService {
     }
 
     private static void sendRequest(long userId, JSONObject data, boolean useAccount, Result callback) {
-        Utilities.globalQueue.postRunnable(() -> {
-            JSONObject result = null;
-            HttpURLConnection connection = null;
-            String action = data.optString("action");
-            boolean settingsRequest = "typing_put".equals(action) || "profile_background_put".equals(action)
-                    || "profile_views_set".equals(action) || "profile_views_list".equals(action);
-            boolean backgroundRequest = action.startsWith("profile_background_");
-            int status = 0;
-            try {
-                URL url = new URL("chat_year_review".equals(action) ? ENDPOINT + "chat-year-review.php" : ENDPOINT);
-                connection = (HttpURLConnection) url.openConnection();
-                boolean store = action.startsWith("store_");
-                if (store) connection.setInstanceFollowRedirects(false);
-                connection.setRequestMethod("POST");
-                connection.setConnectTimeout(7000); connection.setReadTimeout(store || backgroundRequest ? 25000 : 7000);
-                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                byte[] body = data.toString().getBytes(StandardCharsets.UTF_8);
-                if (useAccount) {
-                    String credential = accountToken(userId);
-                    if (!credential.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + credential);
-                }
-                connection.setDoOutput(true);
-                try (OutputStream output = connection.getOutputStream()) { output.write(body); }
-                status = connection.getResponseCode();
-                InputStream stream = status < 400 ? connection.getInputStream() : connection.getErrorStream();
-                if (stream != null) try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                    StringBuilder response = new StringBuilder();
-                    char[] buffer = new char[8192];
-                    int count;
-                    while ((count = reader.read(buffer)) != -1) {
-                        if ((store || backgroundRequest) && response.length() + count > 14_000_000) throw new java.io.IOException("Store response exceeds limit");
-                        response.append(buffer, 0, count);
+        String action = data.optString("action");
+        boolean store = action.startsWith("store_");
+        boolean profile = action.startsWith("profile_background_");
+        boolean settings = "profile_background_put".equals(action)
+                || "profile_views_set".equals(action) || "profile_views_list".equals(action);
+        DispatchQueue2 queue = profile ? BygramNetwork.PROFILE
+                : action.startsWith("profile_views_") ? BygramNetwork.VIEWS
+                : switch (action) {
+                    case "flame_list", "chat_year_review", "statistics_set" -> BygramNetwork.BACKGROUND;
+                    default -> BygramNetwork.ACCOUNT;
+                };
+        String url = "chat_year_review".equals(action) ? ENDPOINT + "chat-year-review.php" : ENDPOINT;
+        BygramNetwork.enqueue(queue, store || profile ? 35_000 : 18_000,
+                remainingMs -> BygramNetwork.post(url, data, useAccount ? accountToken(userId) : "",
+                        !store, store || profile ? 14_000_000 : 4_000_000, remainingMs),
+                result -> {
+                    JSONObject response = result == null ? null : result.body();
+                    if (settings && (response == null || !response.optBoolean("ok") && !response.optBoolean("needs_registration"))) {
+                        FileLog.w("BYgramSettings page=api feature=" + action + " result=failed http_status="
+                                + (result == null ? 0 : result.status()));
                     }
-                    if (response.length() > 0) result = new JSONObject(response.toString());
-                }
-                if (settingsRequest && (result == null || !result.optBoolean("ok") && !result.optBoolean("needs_registration"))) {
-                    FileLog.w("BYgramSettings page=api feature=" + action + " result=failed http_status=" + status);
-                }
-            } catch (Exception e) {
-                if (settingsRequest) {
-                    FileLog.w("BYgramSettings page=api feature=" + action + " result=failed http_status=" + status
-                            + " error=" + e.getClass().getSimpleName());
-                } else {
-                    FileLog.e(e);
-                }
-            } finally { if (connection != null) connection.disconnect(); }
-            JSONObject response = result;
-            AndroidUtilities.runOnUIThread(() -> callback.run(response));
-        });
+                    callback.run(response);
+                });
     }
 }

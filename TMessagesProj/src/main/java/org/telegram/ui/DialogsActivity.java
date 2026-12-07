@@ -8507,7 +8507,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 args.putLong("user_id", dialogId);
             } else {
                 long did = dialogId;
-                if (message_id != 0) {
+                if (message_id != 0 && !getMessagesStorage().isBygramArchivedChat(did)) {
                     TLRPC.Chat chat = getMessagesController().getChat(-did);
                     if (chat != null && chat.migrated_to != null) {
                         args.putLong("migrated_to", did);
@@ -8583,7 +8583,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         communityChatType = CommunityUtils.getCommunityChatType(currentAccount, -chat.id);
                     }
 
-                    if (communityChatType == CommunityChatType.YouCanSendJoinRequest) {
+                    if (getMessagesStorage().isBygramArchivedChat(dialogId)) {
+                        presentFragment(highlightFoundQuote(new ChatActivity(args), msg));
+                    } else if (communityChatType == CommunityChatType.YouCanSendJoinRequest) {
                         showDialog(new JoinGroupAlert(getContext(), chat, null, this, resourceProvider));
                     } else if (communityChatType == CommunityChatType.HiddenUnavailable) {
                         BulletinFactory.of(this).createSimpleBulletin(R.raw.e_hand_2, getString(isChannel ?

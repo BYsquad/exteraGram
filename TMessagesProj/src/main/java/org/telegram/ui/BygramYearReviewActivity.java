@@ -240,7 +240,8 @@ public final class BygramYearReviewActivity extends BaseFragment {
         resumed = true;
         if (landscape != null) landscape.invalidate();
         statistics.addListener(onChange);
-        statistics.prioritize(peer);
+        if (self) statistics.watchAccount(true);
+        else statistics.prioritize(peer);
         render();
         if (spyExpanded) refreshSpy();
     }
@@ -249,6 +250,8 @@ public final class BygramYearReviewActivity extends BaseFragment {
     public void onPause() {
         resumed = false;
         statistics.removeListener(onChange);
+        if (self) statistics.watchAccount(false);
+        else statistics.releasePriority(peer);
         AndroidUtilities.cancelRunOnUIThread(render);
         AndroidUtilities.cancelRunOnUIThread(refreshSpy);
         super.onPause();
@@ -298,7 +301,7 @@ public final class BygramYearReviewActivity extends BaseFragment {
         heroCount.setVisibility(count == null ? View.GONE : View.VISIBLE);
         if (count != null) heroCount.setText(number(count));
         boolean calculating = caption == R.string.BygramYearCalculating;
-        heroCaption.setText(getString(calculating && statistics.isRateLimited() ? R.string.BygramYearRateLimited : caption));
+        heroCaption.setText(calculating ? statistics.getProgressStatus(peer) : getString(caption));
         shareItem.setVisibility(count == null ? View.GONE : View.VISIBLE);
         progress.setVisibility(calculating ? View.VISIBLE : View.GONE);
         int percent = calculating ? statistics.getProgressBasisPoints(peer) : -1;

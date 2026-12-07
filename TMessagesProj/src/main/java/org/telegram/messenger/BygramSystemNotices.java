@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat;
 import org.telegram.ui.LaunchActivity;
 
 public final class BygramSystemNotices {
+    public static final String SHOW_TIME = "bygram_system_notice_time";
     private static final String CHANNEL = "bygram_chat_events";
     private static final LruCache<String, BygramFlameNotices.Notice> flames = new LruCache<>(256);
     private static final BygramFlameNotices.Notice EMPTY = new BygramFlameNotices.Notice(0, 0, 0, 0, 0);
@@ -41,7 +42,16 @@ public final class BygramSystemNotices {
     static void flameChanged(int account, long userId, long dialogId, BygramFlameNotices.Notice latest) {
         flames.put(userId + "_" + dialogId, latest);
         long author = latest.renameId() > 0 ? latest.renamedBy() : latest.restoredBy();
-        changed(account, dialogId, latest.date(), latest.text(account, userId), author != userId);
+        if (!latest.outfitChanged()) {
+            changed(account, dialogId, latest.date(), latest.text(account, userId), author != userId);
+        }
+    }
+
+    static void outfitChanged(int account, long userId, long dialogId, BygramFlameNotices.Notice notice) {
+        if (BygramChatPrivacy.hidesNotification(account, dialogId)) return;
+        MessagesController.getInstance(account).sortDialogs(null);
+        NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload);
+        changed(account, dialogId, notice.date(), notice.text(account, userId), true);
     }
 
     static void changed(int account, long dialogId, int date, String message, boolean alert) {

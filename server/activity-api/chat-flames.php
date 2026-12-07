@@ -121,9 +121,10 @@ function flameRenameKey(string $prefix, int $id): string {
     return $prefix . sprintf('%010d', $id);
 }
 
-function flamePetEvents(PDO $pdo, string $prefix, ?int $after = null): array {
+function flamePetEvents(PDO $pdo, string $prefix, ?int $after = null, bool $namesOnly = false): array {
     $sql = 'SELECT setting_value FROM app_settings WHERE setting_key LIKE ?';
     $args = [$prefix . '%'];
+    if ($namesOnly) $sql .= " AND JSON_EXTRACT(setting_value, '$.kind') IS NULL";
     if ($after !== null) {
         $sql .= ' AND setting_key > ? ORDER BY setting_key LIMIT 50';
         $args[] = flameRenameKey($prefix, $after);
@@ -136,6 +137,96 @@ function flamePetEvents(PDO $pdo, string $prefix, ?int $after = null): array {
         $query->fetchAll(PDO::FETCH_COLUMN));
 }
 
+function flameGroupAdmin(int $userId, int $peerId, bool $supergroup): bool {
+    $token = (string) (appConfig()['bot_token'] ?? '');
+    if ($token === '') return false;
+    $chatId = $peerId - ($supergroup ? 1_000_000_000_000 : 0);
+    $context = stream_context_create(['http' => ['timeout' => 5]]);
+    $response = json_decode((string) @file_get_contents(
+        'https://api.telegram.org/bot' . $token . '/getChatAdministrators?chat_id=' . $chatId,
+        false, $context), true);
+    if (($response['ok'] ?? false) !== true) return false;
+    foreach ($response['result'] as $admin) {
+        if (($admin['user']['id'] ?? null) === $userId
+                && in_array($admin['status'] ?? null, ['creator', 'administrator'], true)) return true;
+    }
+    return false;
+}
+
+function flamePetChanges(array $request): array {
+    if (!array_key_exists('outfit', $request)) {
+        $slot = $request['slot'] ?? null;
+        $value = $request['style'] ?? null;
+        if (!in_array($slot, ['hat', 'scarf'], true) || !is_int($value) || $value < 0 || $value > 2) {
+            throw new InvalidArgumentException();
+        }
+        return [$slot => $value];
+    }
+    $outfit = $request['outfit'];
+    if (!is_array($outfit) || $outfit === []) throw new InvalidArgumentException();
+    // Older clients can send this field in the same request as an outfit change.
+    if (array_key_exists('auto_fit', $outfit)) {
+        if (!in_array($outfit['auto_fit'], [0, 1], true)) throw new InvalidArgumentException();
+        unset($outfit['auto_fit']);
+    }
+    $ids = [
+        'headwear' => [2, 3, 4, 51, 52, 53, 78, 79, 80, 54, 55, 56, 57, 58, 5, 6, 7, 8, 9],
+        'handheld' => [33, 34, 35, 67, 68, 69, 94, 95, 96, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
+        'facewear' => [27, 28, 29, 62, 63, 64, 92, 93, 70, 71, 72, 73, 74, 15, 16, 17, 18, 19],
+        'buckets' => [107, 108, 109, 97, 98, 99, 100],
+        'tops' => [110, 111, 112, 117, 118, 120, 121],
+        'bottoms' => [113, 114, 115, 116, 122, 123],
+        'form' => [119],
+    ];
+    foreach ($outfit as $slot => $value) {
+        $id = is_array($value) ? ($value['id'] ?? null) : $value;
+        if (!isset($ids[$slot]) || !is_int($id) || ($id !== 0 && !in_array($id, $ids[$slot], true))) {
+            throw new InvalidArgumentException();
+        }
+        if ($slot === 'form' && is_array($value)) throw new InvalidArgumentException();
+        if (is_array($value)) {
+            foreach (['x' => [-100, 100], 'y' => [-100, 100], 'scale' => [50, 150]] as $key => [$min, $max]) {
+                $number = $value[$key] ?? null;
+                if (!is_int($number) || $number < $min || $number > $max) throw new InvalidArgumentException();
+            }
+        }
+    }
+    // Keep the form separate so clothing and placements still fit in setting_value.
+    $changes = [];
+    if (array_key_exists('form', $outfit)) {
+        $changes['form'] = $outfit['form'];
+        unset($outfit['form']);
+    }
+    if ($outfit !== []) $changes['outfit'] = $outfit;
+    return $changes;
+}
+
+function flameMergeOutfit(array $previous, array $changes): array {
+    $outfit = $previous;
+    foreach ($changes as $slot => $value) {
+        $id = is_array($value) ? $value['id'] : $value;
+        if (is_int($value) && $id === ($previous[$slot] ?? 0)) continue;
+        $outfit[$slot] = $id;
+        if ($id === 0 || is_int($value) || ($value['x'] === 0 && $value['y'] === 0 && $value['scale'] === 100)) {
+            unset($outfit['placements'][$slot]);
+        } else {
+            $outfit['placements'][$slot] = [$value['x'], $value['y'], $value['scale']];
+        }
+    }
+    if (empty($outfit['placements'])) unset($outfit['placements']);
+    return $outfit;
+}
+
+function flameHumanoidClothingChanged(int $oldForm, int $form, array $oldOutfit, array $outfit): bool {
+    if ($form !== 119) return false;
+    $humanoidSlots = static fn(array $items): array => array_diff(
+        array_intersect_key($items, ['tops' => true, 'bottoms' => true]),
+        [0, 120, 121, 122, 123]
+    );
+    $clothing = $humanoidSlots($outfit);
+    return $clothing !== [] && ($oldForm !== $form || $humanoidSlots($oldOutfit) != $clothing);
+}
+
 function chatFlameRequest(PDO $pdo, int $userId, int $peerId, string $action, array $request): array {
     [$today, $month, $secondsToMidnight] = flameCalendar();
     $groupId = abs($peerId) + (($request['supergroup'] ?? false) === true ? 1_000_000_000_000 : 0);
@@ -145,6 +236,12 @@ function chatFlameRequest(PDO $pdo, int $userId, int $peerId, string $action, ar
     $restorePrefix = 'flame-restore:' . implode(':', $pair) . ':';
     $renamePrefix = 'flame-rename:' . implode(':', $pair) . ':';
     $rename = $action === 'flame_rename';
+    $toggle = $action === 'flame_pet_toggle';
+    $style = $action === 'flame_pet_style';
+    $petWrite = $rename || $toggle || $style;
+    $enabled = $request['enabled'] ?? null;
+    if ($toggle && ($peerId >= 0 || !is_bool($enabled))) throw new InvalidArgumentException();
+    $changes = $style ? flamePetChanges($request) : [];
     $petName = $rename ? flamePetName($request['pet_name'] ?? null) : null;
     $renameAfter = $request['rename_after'] ?? null;
     $restoreAfter = $request['restore_after'] ?? null;
@@ -160,31 +257,76 @@ function chatFlameRequest(PDO $pdo, int $userId, int $peerId, string $action, ar
         $pdo->beginTransaction();
         $pdo->prepare('INSERT IGNORE INTO chat_flames (user_low,user_high) VALUES (?,?)')->execute($pair);
     }
-    if ($rename) $pdo->beginTransaction();
-    $select = $pdo->prepare('SELECT last_day,days,lost_day,lost_days,restore_month,restores,revision FROM chat_flames WHERE user_low=? AND user_high=?' . ($write || $rename ? ' FOR UPDATE' : ''));
+    if ($petWrite) $pdo->beginTransaction();
+    $select = $pdo->prepare('SELECT last_day,days,lost_day,lost_days,restore_month,restores,revision FROM chat_flames WHERE user_low=? AND user_high=?' . ($write || $petWrite ? ' FOR UPDATE' : ''));
     $select->execute($pair);
     $row = $select->fetch(PDO::FETCH_ASSOC);
     $state = $row ? array_map('intval', $row) : $empty;
-    $pet = [];
-    if ($rename || $action === 'flame_get') {
-        $latest = flamePetEvents($pdo, $renamePrefix)[0] ?? null;
-        if ($rename) {
-            $status = flameDays($state, $today, $month);
-            if ($status['days'] <= 0 && $status['lost_days'] <= 0) {
-                $pdo->rollBack();
-                throw new InvalidArgumentException();
-            }
-            if ($petName !== ($latest['name'] ?? '')) {
-                $latest = ['id' => ($latest['id'] ?? 0) + 1, 'date' => time(), 'user_id' => $userId, 'name' => $petName];
-                $pdo->prepare('INSERT INTO app_settings (setting_key,setting_value) VALUES (?,?)')
-                    ->execute([flameRenameKey($renamePrefix, $latest['id']),
-                        json_encode($latest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)]);
-            }
-            $pdo->commit();
+    $petPrefix = 'flame-pet:' . implode(':', $pair) . ':';
+    $settings = $pdo->prepare('SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN (?, ?, ?, ?, ?)');
+    $settings->execute([$petPrefix . 'enabled', $petPrefix . 'hat', $petPrefix . 'scarf',
+        $petPrefix . 'outfit', $petPrefix . 'form']);
+    $values = $settings->fetchAll(PDO::FETCH_KEY_PAIR);
+    $petEnabled = $peerId > 0 || ($values[$petPrefix . 'enabled'] ?? '') === '1';
+    $previousForm = (int) ($values[$petPrefix . 'form'] ?? 0);
+    $previousOutfit = json_decode($values[$petPrefix . 'outfit'] ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+    $outfit = $previousOutfit;
+    $outfitChanged = false;
+    if ($petWrite) {
+        $status = flameDays($state, $today, $month);
+        if (!$row || ($toggle ? ($enabled && $status['days'] <= 0)
+                : (!$petEnabled || ($status['days'] <= 0 && $status['lost_days'] <= 0)))) {
+            $pdo->rollBack();
+            return ['ok' => false, 'pet_unavailable' => true];
         }
-        $pet['pet_name'] = $latest['name'] ?? '';
-        if ($renameAfter !== null) $pet['rename_events'] = flamePetEvents($pdo, $renamePrefix, $renameAfter);
+        if ($toggle) {
+            $changes['enabled'] = (int) $enabled;
+            $petEnabled = $enabled;
+        }
+        foreach ($changes as $slot => $value) {
+            $key = $petPrefix . $slot;
+            if ($slot === 'outfit') {
+                $outfit = flameMergeOutfit($previousOutfit, $value);
+                if ($outfit === $previousOutfit) continue;
+                $value = json_encode($outfit, JSON_THROW_ON_ERROR);
+            } elseif ($style && (int) ($values[$key] ?? 0) === $value) {
+                continue;
+            }
+            $outfitChanged = $style;
+            $pdo->prepare('INSERT INTO app_settings (setting_key,setting_value) VALUES (?,?)
+                ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)')->execute([$key, (string) $value]);
+            $values[$key] = $value;
+        }
     }
+    $petOutfit = (object) $outfit;
+    if (isset($values[$petPrefix . 'form'])) $petOutfit->form = (int) $values[$petPrefix . 'form'];
+    $pet = [
+        'pet_enabled' => $petEnabled,
+        'pet_hat' => (int) ($values[$petPrefix . 'hat'] ?? 0),
+        'pet_scarf' => (int) ($values[$petPrefix . 'scarf'] ?? 0),
+        'pet_outfit' => $petOutfit,
+    ];
+    if ($petWrite || $action === 'flame_get') {
+        $latestName = flamePetEvents($pdo, $renamePrefix, null, true)[0]['name'] ?? '';
+        $nameChanged = $rename && $petName !== $latestName;
+        if ($nameChanged || $outfitChanged) {
+            $last = flamePetEvents($pdo, $renamePrefix)[0] ?? null;
+            $event = ['id' => ($last['id'] ?? 0) + 1, 'date' => time(), 'user_id' => $userId];
+            $event += $nameChanged ? ['name' => $petName] : ['kind' => 'outfit'];
+            if ($outfitChanged && flameHumanoidClothingChanged($previousForm, $petOutfit->form ?? 0, $previousOutfit, $outfit)) {
+                $event['clothing_fitted'] = true;
+            }
+            $pdo->prepare('INSERT INTO app_settings (setting_key,setting_value) VALUES (?,?)')
+                ->execute([flameRenameKey($renamePrefix, $event['id']),
+                    json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)]);
+        }
+        $pet['pet_name'] = $nameChanged ? $petName : $latestName;
+        if ($renameAfter !== null) {
+            $namesOnly = ($request['pet_events'] ?? false) !== true;
+            $pet['rename_events'] = flamePetEvents($pdo, $renamePrefix, $renameAfter, $namesOnly);
+        }
+    }
+    if ($petWrite) $pdo->commit();
     $restored = false;
     if ($write) {
         $next = $state;

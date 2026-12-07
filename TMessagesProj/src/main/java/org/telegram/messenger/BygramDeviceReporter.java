@@ -8,6 +8,7 @@ import java.util.HashSet;
 public final class BygramDeviceReporter {
     private static final String STATISTICS = "usage_statistics";
     private static final long REPORT_INTERVAL_MS = 24 * 60 * 60 * 1000L;
+    private static final long RETRY_DELAY_MS = 60_000;
     private static final HashSet<Long> pendingAccounts = new HashSet<>();
 
     private BygramDeviceReporter() {}
@@ -49,14 +50,20 @@ public final class BygramDeviceReporter {
         if ((!preferenceChanged && !versionDue) || !pendingAccounts.add(userId)) return;
         BygramAccountService.reportStatistics(userId, preferenceChanged ? enabled : null,
                 versionDue ? settingsVersion : null, ok -> {
-            pendingAccounts.remove(userId);
-            if (ok) {
-                SharedPreferences.Editor saved = preferences.edit();
-                if (preferenceChanged) saved.putBoolean(enabledKey, enabled);
-                if (!enabled) saved.remove(versionKey).remove(timeKey);
-                if (versionDue) saved.putInt(versionKey, settingsVersion).putLong(timeKey, now);
-                saved.apply();
+            if (!ok) {
+                if (preferenceChanged) preferences.edit().remove(enabledKey).apply();
+                AndroidUtilities.runOnUIThread(() -> {
+                    pendingAccounts.remove(userId);
+                    reportAccount(userId);
+                }, RETRY_DELAY_MS);
+                return;
             }
+            pendingAccounts.remove(userId);
+            SharedPreferences.Editor saved = preferences.edit();
+            if (preferenceChanged) saved.putBoolean(enabledKey, enabled);
+            if (!enabled) saved.remove(versionKey).remove(timeKey);
+            if (versionDue) saved.putInt(versionKey, settingsVersion).putLong(timeKey, now);
+            saved.apply();
             if (enabled != accountEnabled(userId)) reportAccount(userId);
         });
     }
