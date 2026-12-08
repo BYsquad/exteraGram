@@ -123,20 +123,6 @@ check(flameMergeOutfit($fullOutfit, ['tops' => 0])['bottoms'] === 123,
     'Removing a top preserves the selected bottoms');
 check(flamePetChanges(['outfit' => ['form' => 0]]) === ['form' => 0],
     'Switching to the classic form does not write the outfit');
-check(flameHumanoidClothingChanged(0, 119, ['tops' => 110], ['tops' => 110]),
-    'Humanoid form automatically fits existing clothes and sends a notice');
-check(flameHumanoidClothingChanged(119, 119, ['tops' => 110], ['tops' => 110, 'bottoms' => 115]),
-    'A new garment worn on the humanoid form sends a notice');
-check(!flameHumanoidClothingChanged(0, 0, [], ['tops' => 110]), 'Classic clothing uses manual fit');
-check(!flameHumanoidClothingChanged(119, 0, ['tops' => 110], ['tops' => 110]), 'Switching to classic does not announce automatic fit');
-check(!flameHumanoidClothingChanged(119, 119, ['tops' => 110], ['tops' => 110, 'facewear' => 27]),
-    'Accessory-only changes keep the ordinary outfit notice');
-check(!flameHumanoidClothingChanged(119, 119, ['tops' => 110], ['tops' => 0]),
-    'Removing the last garment does not announce automatic fit');
-check(!flameHumanoidClothingChanged(0, 119, [], ['tops' => 120, 'bottoms' => 122]),
-    'Round garments do not trigger the humanoid fitting notice');
-check(!flameHumanoidClothingChanged(119, 119, ['tops' => 121, 'bottoms' => 115], ['tops' => 120, 'bottoms' => 115]),
-    'Changing a hidden round garment preserves the visible humanoid outfit');
 foreach ([120, ['id' => 119] + $placement] as $invalidForm) {
     try {
         flamePetChanges(['outfit' => ['form' => $invalidForm]]);

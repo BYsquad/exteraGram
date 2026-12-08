@@ -75,3 +75,223 @@
 121	tops	round_wave_tee	Футболка «Волна»	0	0	0.95	1
 122	bottoms	round_apricot_shorts	Шорты «Абрикос»	0	0	1.06	1
 123	bottoms	round_blue_joggers	Брюки «Ночная волна»	0	0	1	1
+124	buckets	banana_popcorn_can	Банановый попкорн	0.4917	0.5059	0.4833	7
+125	buckets	cheese_popcorn_can	Сырный попкорн	0.5000	0.5000	0.4754	7
+126	buckets	chocolate_popcorn_can	Шоколадный попкорн	0.5020	0.5039	0.4735	7
+127	buckets	cookie_popcorn_can	Попкорн с печеньем	0.4897	0.5059	0.4774	7
+128	buckets	corn_popcorn_can	Кукурузный попкорн	0.5020	0.4921	0.4735	7
+129	buckets	detergent_tub	Коробка стирального порошка	0.5020	0.5240	0.4659	7
+130	buckets	film_metal_can	Контейнер с киноплёнкой	0.4182	0.5120	0.4218	7
+131	buckets	honey_jar_bucket	Баночка мёда	0.5059	0.5255	0.4585	7
+132	buckets	magic_tophat_bucket	Цилиндр с волшебной палочкой	0.4951	0.6250	0.3803	7
+133	buckets	noodle_bowl_tub	Миска лапши	0.4375	0.6253	0.4265	7
+134	buckets	pizza_paper_box	Коробка пиццы	0.4982	0.5058	0.4128	7
+135	buckets	recycle_trash_can	Бак для переработки	0.4978	0.4868	0.5066	7
+136	buckets	strawberry_popcorn_can	Клубничный попкорн	0.5042	0.5059	0.4833	7
+137	buckets	tomato_canned_tub	Банка томатов	0.4979	0.4982	0.4813	7
+138	buckets	vintage_tv_frame	Винтажный телевизор	0.4577	0.5952	0.4462	7
+139	facewear	bunny_nose	Заячий нос	0.0000	33.0000	0.2773	2
+140	facewear	cucumber_eye_patch	Огуречная маска для глаз	-24.0000	-2.0000	0.6008	2
+141	facewear	red_dot_glasses	Красные очки в горошек	0.0000	-2.0000	0.8241	2
+142	facewear	star_facial_mask	Маска со звёздами	0.0000	-2.0000	0.5700	2
+143	facewear	sun_mustache_glasses	Солнечные очки с усами	0.0000	-2.0000	0.8511	2
+144	facewear	bandaid2	Пластырь	-24.0000	-2.0000	0.3389	2
+145	facewear	greenglasses	Зелёные очки	0.0000	-2.0000	0.7394	2
+146	facewear	magicglasses	Очки фокусника	0.0000	-2.0000	0.8511	2
+147	facewear	mouth2	Декоративные губы	0.0000	33.0000	0.4390	2
+148	facewear	shinyglasses2	Блестящие очки	0.0000	-2.0000	0.6932	2
+149	handheld	ancient_scroll	Древний свиток	16.0000	-39.5524	0.5710	3
+150	handheld	balloon_dog	Собака из шариков	16.0000	-37.5090	0.5752	3
+151	handheld	blue_stripe_surfboard	Доска для сёрфинга	16.0000	-53.1143	0.7093	3
+152	handheld	candy_hawthorn_skewer	Боярышник в карамели	16.0000	-54.6000	0.7143	3
+153	handheld	carrot	Морковь	16.0000	-37.1019	0.5104	3
+154	handheld	circuit_board	Печатная плата	16.0000	-50.7000	0.6915	3
+155	handheld	coral_wand	Коралловая палочка	16.0000	-54.6000	0.7642	3
+156	handheld	corn_portrait_frame	Кукурузная фоторамка	16.0000	-44.1653	0.5778	3
+157	handheld	crab_claw_stick	Палочка с клешнёй	16.0000	-54.6000	0.7384	3
+158	handheld	cracked_egg	Треснувшее яйцо	16.0000	-43.2112	0.5771	3
+159	handheld	dog_bone	Собачья косточка	16.0000	-32.2915	0.5149	3
+160	handheld	duck_soap_dispenser	Уточка-дозатор	16.0000	-46.2373	0.6074	3
+161	handheld	flower_wicker_basket	Цветы в плетёной корзинке	16.0000	-38.3812	0.5372	3
+162	handheld	gardening_shovel	Садовая лопатка	16.0000	-33.8074	0.4405	3
+163	handheld	glowing_black_owl	Светящаяся чёрная сова	16.0000	-48.7062	0.6969	3
+164	handheld	gold_candelabra	Золотой подсвечник	16.0000	-54.6000	0.7447	3
+165	handheld	gold_microphone	Золотой микрофон	16.0000	-38.9031	0.6234	3
+166	handheld	icecream_cone	Рожок мороженого	16.0000	-37.6346	0.5267	3
+167	handheld	lotus_leaf_umbrella	Зонтик из листа лотоса	16.0000	-36.2411	0.6019	3
+168	handheld	magic_lamp_cloud	Лампа с облаком	16.0000	-51.1264	0.6799	3
+169	handheld	melting_dali_clock	Тающее время Дали	16.0000	-54.6000	0.7056	3
+170	handheld	metal_wrench	Гаечный ключ	16.0000	-38.2116	0.5279	3
+171	handheld	moon_lantern	Лунный фонарь	16.0000	-47.8462	0.7784	3
+172	handheld	paint_brush	Кисть художника	16.0000	-37.4492	0.5662	3
+173	handheld	paint_palette	Палитра	16.0000	-36.4877	0.5221	3
+174	handheld	paper_hanging_lantern	Бумажный фонарик	16.0000	-48.7372	0.6762	3
+175	handheld	purple_electric_guitar	Фиолетовая электрогитара	16.0000	-38.4803	0.6076	3
+176	handheld	sunflower_seed	Семечко подсолнуха	16.0000	-43.5253	0.6370	3
+177	handheld	tailor_scissors_tape	Ножницы и сантиметр	16.0000	-54.6000	0.7172	3
+178	handheld	treasure_chest	Сундучок с сокровищами	16.0000	-37.9753	0.6373	3
+179	handheld	wooden_hammer	Деревянный молоток	16.0000	-50.4075	0.6875	3
+180	handheld	ancientscepter	Древний скипетр	16.0000	-30.9102	0.4978	3
+181	handheld	baseballbat	Бейсбольная бита	16.0000	-36.1742	0.5826	3
+182	handheld	basketball	Баскетбольный мяч	16.0000	-36.2566	0.4883	3
+183	handheld	bass	Бас-гитара	16.0000	-38.8428	0.6288	3
+184	handheld	championship	Кубок чемпиона	16.0000	-42.0874	0.5439	3
+185	handheld	cheerball	Помпон болельщика	16.0000	-35.7357	0.5844	3
+186	handheld	cheese	Сыр	16.0000	-35.4663	0.4621	3
+187	handheld	circusball	Цирковой мяч	16.0000	-40.8980	0.5417	3
+188	handheld	coconut	Кокос с трубочкой	16.0000	-35.6070	0.4583	3
+189	handheld	coffecup	Чашка кофе	16.0000	-38.6766	0.4978	3
+190	handheld	compass	Компас	16.0000	-35.0207	0.4526	3
+191	handheld	darkflower	Тёмный цветок	16.0000	-40.1124	0.5163	3
+192	handheld	diamondwand	Алмазная палочка	16.0000	-35.7477	0.4620	3
+193	handheld	drum	Барабан	16.0000	-40.1098	0.5142	3
+194	handheld	fan	Веер	16.0000	-33.5784	0.5328	3
+195	handheld	featherfan	Веер из перьев	16.0000	-33.6199	0.4345	3
+196	handheld	featherwand	Палочка с пером	16.0000	-32.6366	0.4235	3
+197	handheld	fleecebag	Пушистая сумка	16.0000	-43.4547	0.5571	3
+198	handheld	flower	Цветок	16.0000	-39.7034	0.5111	3
+199	handheld	football	Футбольный мяч	16.0000	-36.1868	0.4833	3
+200	handheld	friedeggs	Яичница	16.0000	-34.7490	0.5597	3
+201	handheld	guitar	Гитара	16.0000	-38.0565	0.4879	3
+202	handheld	guqin	Гуцинь	16.0000	-34.2717	0.4411	3
+203	handheld	icecream	Мороженое	16.0000	-31.5505	0.4061	3
+204	handheld	magicball	Магический шар	16.0000	-39.2590	0.5053	3
+205	handheld	magicstick	Посох мага	16.0000	-31.3364	0.4017	3
+206	handheld	magicwand	Волшебная палочка	16.0000	-33.1943	0.4290	3
+207	handheld	mallet	Киянка	16.0000	-38.7621	0.4989	3
+208	handheld	microphone	Микрофон	16.0000	-31.1596	0.5044	3
+209	handheld	phone	Телефон	16.0000	-37.5833	0.4818	3
+210	handheld	pizza	Пицца	16.0000	-38.1166	0.5221	3
+211	handheld	plunger	Вантуз	16.0000	-37.5665	0.6020	3
+212	handheld	popcorn	Попкорн	16.0000	-40.1595	0.5211	3
+213	handheld	rose	Роза	16.0000	-31.5806	0.4307	3
+214	handheld	scepter	Скипетр	16.0000	-39.9414	0.6401	3
+215	handheld	shield	Щит	16.0000	-42.4268	0.5439	3
+216	handheld	snowwand	Снежная палочка	16.0000	-32.8723	0.4300	3
+217	handheld	spaceflag	Космический флаг	16.0000	-34.0443	0.5221	3
+218	handheld	spear	Копьё	16.0000	-28.7430	0.4653	3
+219	handheld	sword	Меч	16.0000	-30.3878	0.4008	3
+220	handheld	toiletpaper	Туалетная бумага	16.0000	-40.3464	0.5173	3
+221	handheld	watergun	Водяной пистолет	16.0000	-35.4695	0.5263	3
+222	handheld	yellowduck	Жёлтая уточка	16.0000	-40.2921	0.5186	3
+223	headwear	aquarius_helmet	Шлем Водолея	0.0000	-112.5705	1.2920	1
+224	headwear	balloon_headband	Ободок из шариков	0.0000	-105.9077	1.3827	1
+225	headwear	blonde_curl_hair	Светлые кудри	0.0000	-115.6330	1.3940	1
+226	headwear	blue_bucket_hat	Голубая панама	0.0000	-51.9262	0.8160	1
+227	headwear	blue_turban	Синий тюрбан	0.0000	-103.5085	1.3940	1
+228	headwear	bull_hat	Шапка-бык	0.0000	-116.7208	1.3373	1
+229	headwear	bunny_hat	Шапка-зайчик	0.0000	-109.9799	1.0993	1
+230	headwear	cancer_headband	Ободок Рака	0.0000	-62.4313	0.7222	1
+231	headwear	capricorn_headband	Ободок Козерога	0.0000	-104.6729	1.2127	1
+232	headwear	chick_hat	Шапка-цыплёнок	0.0000	-96.8410	1.1787	1
+233	headwear	chrysanthemum_crown	Корона из хризантем	0.0000	-61.4939	1.4620	1
+234	headwear	elephant_hat	Шапка-слон	0.0000	-71.9183	1.6547	1
+235	headwear	explorer_hat	Шляпа путешественника	0.0000	-81.9390	1.5187	1
+236	headwear	floral_braid_headband	Ободок с цветочной косой	0.0000	-107.4204	1.4393	1
+237	headwear	frog_hat	Шапка-лягушка	0.0000	-79.7455	1.2127	1
+238	headwear	gemini_headband	Ободок Близнецов	0.0000	-52.8392	1.1900	1
+239	headwear	hamster_hat	Шапка-хомяк	0.0000	-71.3846	1.4167	1
+240	headwear	honey_crown	Медовая корона	0.0000	-64.0615	1.1107	1
+241	headwear	icecream_hat	Шапка-мороженое	0.0000	-107.6393	1.0200	1
+242	headwear	leo_headband	Ободок Льва	0.0000	-101.2377	1.1787	1
+243	headwear	libra_headband	Ободок Весов	0.0000	-124.4004	1.3713	1
+244	headwear	metal_antenna_headband	Антенна на ободке	0.0000	-166.3462	0.7222	1
+245	headwear	oriental_flower_headband	Ободок с восточными цветами	0.0000	-131.1227	1.2353	1
+246	headwear	owl_hat	Шапка-сова	0.0000	-91.6960	1.2467	1
+247	headwear	pig_hat	Шапка-поросёнок	0.0000	-97.6513	1.1787	1
+248	headwear	pirate_tricorn_hat	Пиратская треуголка	0.0000	-87.3364	1.5980	1
+249	headwear	pisces_headband	Ободок Рыб	0.0000	-58.8840	1.3827	1
+250	headwear	plumeria_bandana	Бандана с плюмерией	0.0000	-58.0462	1.3713	1
+251	headwear	puppy_hat	Шапка-щенок	0.0000	-91.9960	1.5187	1
+252	headwear	purple_tophat_wig	Фиолетовый парик с цилиндром	0.0000	-129.1233	1.3600	1
+253	headwear	ram_hat	Шапка-баран	0.0000	-95.4270	1.5753	1
+254	headwear	red_bird_hat	Шапка «Красная птица»	0.0000	-127.0029	1.1900	1
+255	headwear	rococo_white_wig	Белый парик рококо	0.0000	-102.7495	1.3713	1
+256	headwear	sagittarius_headband	Ободок Стрельца	0.0000	-94.0781	1.2920	1
+257	headwear	scorpio_helmet	Шлем Скорпиона	0.0000	-104.6752	0.9973	1
+258	headwear	screw_headband	Ободок с винтами	0.0000	-58.7789	1.0427	1
+259	headwear	seashell_tiara	Диадема из ракушек	0.0000	-108.9332	1.3373	1
+260	headwear	spiky_male_hair	Причёска с шипами	0.0000	-154.1409	1.6207	1
+261	headwear	sun_gold_crown	Золотая солнечная корона	0.0000	-104.2318	1.4393	1
+262	headwear	sunflower_strawhat	Соломенная шляпа с подсолнухом	0.0000	-81.5385	1.6667	1
+263	headwear	tailor_hat	Шляпа портного	0.0000	-160.9653	1.5753	1
+264	headwear	virgin_headband	Ободок Девы	0.0000	-99.8829	1.2693	1
+265	headwear	arabichair	Арабский головной убор	0.0000	-138.0063	1.3487	1
+266	headwear	baseballhat	Бейсболка	0.0000	-86.5581	1.2580	1
+267	headwear	birdheaddress	Убор из перьев	0.0000	-87.1868	1.1560	1
+268	headwear	boneheadband	Костяной ободок	0.0000	-44.7469	1.1900	1
+269	headwear	championshiphat	Кепка чемпиона	0.0000	-140.2794	1.2013	1
+270	headwear	cheerhat	Шапка болельщика	0.0000	-157.7132	1.4507	1
+271	headwear	chef	Колпак повара	0.0000	-41.2478	0.7707	1
+272	headwear	chiefheaddress	Убор вождя	0.0000	-98.6343	1.1447	1
+273	headwear	christmashat	Рождественская шапка	0.0000	-102.5809	1.2127	1
+274	headwear	clownhat	Колпак клоуна	0.0000	-92.4302	1.6433	1
+275	headwear	cowboyhat	Ковбойская шляпа	0.0000	-70.5058	1.5867	1
+276	headwear	cowgirlhair	Причёска ковбойки	0.0000	-107.0436	1.6667	1
+277	headwear	darkcrown	Тёмная корона	0.0000	-105.8321	1.2013	1
+278	headwear	drumhair	Причёска барабанщика	0.0000	-95.0565	1.3487	1
+279	headwear	fashionistahat	Модная шляпа	0.0000	-81.9424	1.5640	1
+280	headwear	floralheadpiece2	Цветочный венок	0.0000	-57.8947	0.7222	1
+281	headwear	footballhair	Причёска футболиста	0.0000	-62.1513	1.3260	1
+282	headwear	goldenmagichat	Золотая шляпа фокусника	0.0000	-94.6808	1.6660	1
+283	headwear	hunterheadband	Повязка охотника	0.0000	-67.9794	1.2920	1
+284	headwear	idolhair	Сценическая причёска	0.0000	-95.3846	1.6667	1
+285	headwear	knightshelmet	Рыцарский шлем	0.0000	-136.2199	1.6093	1
+286	headwear	ladyhair	Элегантная причёска	0.0000	-125.5586	1.4733	1
+287	headwear	leopardprinthair	Леопардовая причёска	0.0000	-112.0000	1.6667	1
+288	headwear	mexicohat	Сомбреро	0.0000	-66.8590	1.3487	1
+289	headwear	msleopardhat	Леопардовая шляпа	0.0000	-100.9731	1.4167	1
+290	headwear	octopus	Шапка-осьминог	0.0000	-120.0433	1.2127	1
+291	headwear	orientalhair	Восточная причёска	0.0000	-127.8769	1.2013	1
+292	headwear	outdoorhat	Походная шляпа	0.0000	-106.5354	1.2467	1
+293	headwear	pearlheadband	Жемчужный ободок	0.0000	-188.8130	1.4620	1
+294	headwear	pharaohhat	Убор фараона	0.0000	-133.7458	1.4053	1
+295	headwear	photographerhair	Причёска фотографа	0.0000	-105.8760	1.3147	1
+296	headwear	piratehat	Пиратская шляпа	0.0000	-150.5450	1.3487	1
+297	headwear	princesshair	Причёска принцессы	0.0000	-112.1846	1.4167	1
+298	headwear	rockhair	Причёска рокера	0.0000	-108.4185	1.4733	1
+299	headwear	scouthair	Убор скаута	0.0000	-108.7166	1.2807	1
+300	headwear	spacehelmet	Космический шлем	0.0000	-149.0269	1.4167	1
+301	headwear	sporthair	Спортивная причёска	0.0000	-132.6537	1.3260	1
+302	headwear	summerhair	Летняя причёска	0.0000	-94.4209	1.6547	1
+303	headwear	winterbeanie	Зимняя шапка	0.0000	-85.3759	1.2353	1
+304	headwear	wizardhat	Шляпа волшебника	0.0000	-76.2178	1.1900	1
+305	headwear	youthhat	Повседневная кепка	0.0000	-71.4004	1.2240	1
+306	tops	apron2	Клетчатый фартук	0.0000	0.0000	1.0405	1
+307	tops	arabicclothes	Арабский наряд	0.0000	0.0000	1.0786	1
+308	tops	baseballclothes	Бейсбольная форма	0.0000	0.0000	1.0977	1
+309	tops	birdskirt	Юбка из перьев	0.0000	0.0000	1.1073	1
+310	tops	bonearmor	Костяной доспех	0.0000	0.0000	1.0023	1
+311	tops	championshipsticker	Наклейка чемпиона	0.0000	0.0000	0.6000	1
+312	tops	cheerbelt	Пояс болельщика	0.0000	0.0000	1.0214	1
+313	tops	chiefclothes	Наряд вождя	0.0000	0.0000	1.0595	1
+314	tops	christmasclothes	Рождественский наряд	0.0000	0.0000	1.1200	1
+315	tops	clownclothes	Наряд клоуна	0.0000	0.0000	1.1200	1
+316	tops	cowboyclothes	Ковбойский наряд	0.0000	0.0000	1.1200	1
+317	tops	cowgirlscarf	Ковбойский платок	0.0000	0.0000	1.1200	1
+318	tops	darkclothes	Тёмный наряд	0.0000	0.0000	1.1200	1
+319	tops	drumbelt	Пояс барабанщика	0.0000	0.0000	1.0500	1
+320	tops	fashionistaclothes	Модный пояс	0.0000	0.0000	1.0977	1
+321	tops	footballclothes	Футбольная форма	0.0000	0.0000	1.0882	1
+322	tops	hunterbelt	Пояс охотника	0.0000	0.0000	1.0214	1
+323	tops	idolclothes	Сценический наряд	0.0000	0.0000	1.0118	1
+324	tops	knightsclothes	Рыцарский доспех	0.0000	0.0000	1.1200	1
+325	tops	ladyleather	Кожаный наряд	0.0000	0.0000	1.0786	1
+326	tops	leopardprintjacket	Леопардовая куртка	0.0000	0.0000	1.1200	1
+327	tops	magicclothes	Наряд фокусника	0.0000	0.0000	1.1200	1
+328	tops	mexicoskirt	Мексиканская юбка	0.0000	0.0000	0.9832	1
+329	tops	msleopardclothes	Леопардовый наряд	0.0000	0.0000	1.1200	1
+330	tops	orientalclothes	Восточный наряд	0.0000	0.0000	0.9641	1
+331	tops	outdoorclothes	Походный наряд	0.0000	0.0000	1.0786	1
+332	tops	pearlclothes	Жемчужный наряд	0.0000	0.0000	1.0691	1
+333	tops	pharaohclothes	Наряд фараона	0.0000	0.0000	1.1200	1
+334	tops	photographerclothes	Наряд фотографа	0.0000	0.0000	1.0118	1
+335	tops	pirateclothes	Пиратский наряд	0.0000	0.0000	1.1200	1
+336	tops	princessclothes	Наряд принцессы	0.0000	0.0000	1.1200	1
+337	tops	rockleather	Кожанка рокера	0.0000	0.0000	1.0882	1
+338	tops	scoutwaistbag	Сумка скаута	0.0000	0.0000	1.1200	1
+339	tops	sportclothes	Спортивный наряд	0.0000	0.0000	1.1073	1
+340	tops	summerswimring	Надувной круг	0.0000	0.0000	1.1200	1
+341	tops	wintersweater	Зимний свитер	0.0000	0.0000	1.0977	1
+342	tops	wizardcloak	Плащ волшебника	0.0000	0.0000	1.1200	1
+343	tops	youthclothes	Повседневный наряд	0.0000	0.0000	1.1200	1

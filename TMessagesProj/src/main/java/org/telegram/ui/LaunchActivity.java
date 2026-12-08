@@ -1717,7 +1717,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 }
             }
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.passcodeDismissed, view);
-            actionBarLayout.getView().post(() -> showBygramUpdate(false));
             try {
                 NotificationsController.getInstance(UserConfig.selectedAccount).showNotifications();
             } catch (Exception e) {
@@ -6346,16 +6345,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     private long lastBygramUpdateCheck;
-    private boolean bygramUpdateShown;
 
     public void checkAppUpdate(boolean force) {
         checkAppUpdate(force, null);
     }
 
     public void checkAppUpdate(boolean force, Browser.Progress progress) {
-        if (!force) {
-            showBygramUpdate(false);
-        }
         long now = SystemClock.elapsedRealtime();
         if (!force && lastBygramUpdateCheck != 0 && now - lastBygramUpdateCheck < TimeUnit.MINUTES.toMillis(30)) {
             return;
@@ -6368,34 +6363,27 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             if (progress != null) {
                 progress.end();
             }
-            if (!showBygramUpdate(force) && force && isResumed && !isFinishing()) {
-                BaseFragment fragment = getLastFragment();
-                if (BulletinFactory.canShowBulletin(fragment)) {
+            BaseFragment fragment = getLastFragment();
+            boolean updatePanelVisible = false;
+            for (BaseFragment entry : mainFragmentsStack) {
+                if (entry instanceof DialogsActivity dialogs && dialogs.updateBygramUpdatePanel() && entry == fragment) {
+                    updatePanelVisible = true;
+                }
+            }
+            if (force && isResumed && !isFinishing() && !SharedConfig.isWaitingForPasscodeEnter
+                    && !updatePanelVisible && BulletinFactory.canShowBulletin(fragment)) {
+                String url = BygramUpdates.getDownloadUrl();
+                if (url != null) {
+                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.chats_infotip,
+                            LocaleController.getString(R.string.BygramUpdateAvailable),
+                            LocaleController.getString(R.string.BygramDownloadUpdate), Bulletin.DURATION_PROLONG,
+                            () -> Browser.openUrlInSystemBrowser(this, url)).show();
+                } else {
                     BulletinFactory.of(fragment).createSimpleBulletin(R.raw.chats_infotip,
                             LocaleController.getString(success ? R.string.BygramUpdateCurrent : R.string.BygramUpdateFailed)).show();
                 }
             }
         });
-    }
-
-    private boolean showBygramUpdate(boolean force) {
-        String url = BygramUpdates.getDownloadUrl();
-        if (url == null || !isResumed || isFinishing() || SharedConfig.isWaitingForPasscodeEnter
-                || !force && bygramUpdateShown) {
-            return false;
-        }
-        BaseFragment fragment = getLastFragment();
-        if (!BulletinFactory.canShowBulletin(fragment)) {
-            return false;
-        }
-        bygramUpdateShown = true;
-        BulletinFactory.of(fragment).createSimpleBulletin(
-                R.raw.chats_infotip,
-                LocaleController.getString(R.string.BygramUpdateAvailable),
-                LocaleController.getString(R.string.BygramDownloadUpdate),
-                Bulletin.DURATION_PROLONG,
-                () -> Browser.openUrlInSystemBrowser(this, url)).show();
-        return true;
     }
 
     public void checkAppUpdateOld(boolean force, Browser.Progress progress) {

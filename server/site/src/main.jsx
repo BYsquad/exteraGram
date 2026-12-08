@@ -239,6 +239,15 @@ function ChangelogPage() {
   const beta = usePublicData('beta.json', null);
   return <main id="content" className="container standard">
     <header className="page-heading"><h1>Что нового</h1></header>
+    {Number(beta?.bygram_release) >= 15 && <article className="news">
+      <h2>BYgram Beta 15</h2>
+      <ul>
+        <li>В настройках BYgram отображается версия 15.</li>
+        <li>В гардероб Серийчика добавлено 220 предметов для личных и групповых чатов.</li>
+        <li>Баннер обновления закреплён в верхней панели списка чатов.</li>
+      </ul>
+      <a className="text-link" href="download.html#beta">Скачать тестовую сборку <ArrowRight aria-hidden="true" /></a>
+    </article>}
     {Number(beta?.bygram_release) >= 14 && <article className="news">
       <h2>BYgram Beta 14</h2>
       <ul>

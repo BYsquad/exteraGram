@@ -127,6 +127,7 @@ import org.telegram.messenger.BygramActivityController;
 import org.telegram.messenger.BygramActivitySettings;
 import org.telegram.messenger.BygramFlame;
 import org.telegram.messenger.BygramGroupFlames;
+import org.telegram.messenger.BygramUpdates;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
@@ -268,6 +269,7 @@ import org.telegram.ui.Components.Premium.boosts.UserSelectorBottomSheet;
 import org.telegram.ui.Components.ProxyDrawable;
 import org.telegram.ui.Components.PullForegroundDrawable;
 import org.telegram.ui.Components.RLottieDrawable;
+import org.telegram.ui.Components.RLottieImageView;
 import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
 import org.telegram.ui.Components.RecyclerAnimationScrollHelper;
 import org.telegram.ui.Components.RecyclerItemsEnterAnimator;
@@ -642,6 +644,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private FragmentContextView fragmentContextView;
     private FrameLayout fragmentContextViewWrapper;
     private DialogsActivityTopPanelLayout topPanelLayout;
+    private View bygramUpdatePanel;
     private DialogsActivityTopBubblesFadeView topBubblesFadeView;
     private ActiveGiftAuctionsHintCell activeGiftAuctionsHintCell;
     private ExportPanelCell exportPanelCell;
@@ -3404,6 +3407,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         dialogsHintCell = null;
         communityPendingRequests = null;
         topPanelLayout = null;
+        bygramUpdatePanel = null;
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.setTranslationX(-dp(5));
@@ -5083,6 +5087,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             exportPanelCell = new ExportPanelCell(context, this, this::checkExportPanelVisibility);
             topPanelLayout.addView(exportPanelCell);
 
+            if (folderId == 0 && communityId == 0) {
+                updateBygramUpdatePanel();
+            }
+
             if (communityId != 0) {
                 communityPendingRequests = new CommunityRequestsCell(context, resourceProvider, true);
                 communityPendingRequests.set(IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom,
@@ -6228,6 +6236,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void updateDialogsHint() {
+        updateBygramUpdatePanel();
         if (topPanelLayout == null || dialogsHintCell == null || fragmentView == null || getContext() == null) {
             return;
         }
@@ -6589,6 +6598,59 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         checkUnconfirmedAuthHintCellVisibility();
         checkActiveGiftAuctionsHintCellVisibility();
         checkExportPanelVisibility();
+    }
+
+    boolean updateBygramUpdatePanel() {
+        if (topPanelLayout == null || folderId != 0 || communityId != 0 || isInPreviewMode()) {
+            return false;
+        }
+        String url = BygramUpdates.getDownloadUrl();
+        boolean visible = url != null && !animatorSearchVisible.getValue()
+                && (rightSlidingDialogContainer == null || !rightSlidingDialogContainer.hasFragment());
+        if (visible && bygramUpdatePanel == null) {
+            Context context = topPanelLayout.getContext();
+            LinearLayout panel = new LinearLayout(context);
+            panel.setGravity(Gravity.CENTER_VERTICAL);
+            panel.setLayoutDirection(LocaleController.isRTL ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            panel.setMinimumHeight(dp(60));
+            panel.setPaddingRelative(dp(8), dp(6), dp(12), dp(6));
+            panel.setBackground(Theme.getSelectorDrawable(false));
+
+            RLottieImageView icon = new RLottieImageView(context);
+            icon.setAnimation(R.raw.chats_infotip, 45, 45);
+            icon.playAnimation();
+            panel.addView(icon, new LinearLayout.LayoutParams(dp(45), dp(45)));
+
+            LinearLayout labels = new LinearLayout(context);
+            labels.setOrientation(LinearLayout.VERTICAL);
+            labels.setPaddingRelative(dp(8), 0, 0, 0);
+            panel.addView(labels, new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1));
+
+            TextView title = new TextView(context);
+            title.setTextSize(17.5f);
+            title.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+            title.setText(R.string.BygramUpdateAvailable);
+            labels.addView(title);
+
+            TextView action = new TextView(context);
+            action.setTextSize(15);
+            action.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueText));
+            action.setText(R.string.BygramDownloadUpdate);
+            labels.addView(action);
+
+            panel.setOnClickListener(v -> {
+                String downloadUrl = BygramUpdates.getDownloadUrl();
+                if (downloadUrl != null) {
+                    Browser.openUrlInSystemBrowser(v.getContext(), downloadUrl);
+                }
+            });
+            bygramUpdatePanel = panel;
+            topPanelLayout.addView(panel);
+        }
+        if (bygramUpdatePanel != null) {
+            topPanelLayout.setViewVisible(bygramUpdatePanel, visible);
+        }
+        return visible;
     }
 
     private void checkUnconfirmedAuthHintCellVisibility() {
@@ -7399,6 +7461,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        updateBygramUpdatePanel();
         AndroidUtilities.cancelRunOnUIThread(refreshBygramFlames);
         if (!onlySelect) {
             updateVisibleRows(MessagesController.UPDATE_MASK_MESSAGE_TEXT, false);
