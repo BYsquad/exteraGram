@@ -85,7 +85,7 @@ class BygramPreferencesActivity : BasePreferencesActivity() {
             Option.PROFILE_VIEWS -> presentFragment(BygramProfileViewsPreferencesActivity().apply { setCurrentAccount(this@BygramPreferencesActivity.currentAccount) })
             Option.CUSTOMIZATION -> presentFragment(BygramCustomizationActivity().apply { setCurrentAccount(this@BygramPreferencesActivity.currentAccount) })
             Option.OTHER -> presentFragment(BygramOtherPreferencesActivity().apply { setCurrentAccount(this@BygramPreferencesActivity.currentAccount) })
-            Option.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/BYsquad/exteraGram/tree/bygram/exteragram-base")
+            Option.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/BYsquad/exteraGram/tree/main")
             Option.UPSTREAM -> Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
         }
     }

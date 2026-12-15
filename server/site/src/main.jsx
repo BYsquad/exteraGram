@@ -72,7 +72,7 @@ function Footer() {
       <nav aria-label="Ссылки проекта">
         <a href="https://t.me/BYgram_community">Канал</a>
         <a href="https://t.me/BYgram_official">Чат поддержки</a>
-        <a href="https://github.com/BYsquad/exteraGram/tree/bygram/exteragram-base">Исходный код BYgram</a>
+        <a href="https://github.com/BYsquad/exteraGram/tree/main">Исходный код BYgram</a>
       </nav>
     </div>
   </footer>;

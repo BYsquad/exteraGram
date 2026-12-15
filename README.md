@@ -32,7 +32,7 @@ ARM build. `beta` is a universal ARM build with beta naming.
 
 1. Clone the repository with its submodules:
    ```bash
-   git clone --branch bygram/exteragram-base --recursive --shallow-submodules https://github.com/BYsquad/exteraGram.git
+   git clone --branch main --recursive --shallow-submodules https://github.com/BYsquad/exteraGram.git
    ```
    If you cloned without `--recursive`:
    ```bash
