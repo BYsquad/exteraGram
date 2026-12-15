@@ -89,6 +89,17 @@ public final class BygramSpyMode {
         return !excludedChats(account).contains(Long.toString(dialogId));
     }
 
+    public static Set<String> metadataExclusions(int account, boolean online) {
+        return preferences().getStringSet(BygramPreferences.key(account, online ? "spy_exclude_online" : "spy_exclude_reads"),
+                Collections.emptySet());
+    }
+
+    public static void setMetadataExclusions(int account, boolean online, Collection<Long> dialogs) {
+        Set<String> ids = new HashSet<>();
+        for (long id : dialogs) ids.add(Long.toString(id));
+        preferences().edit().putStringSet(BygramPreferences.key(account, online ? "spy_exclude_online" : "spy_exclude_reads"), ids).apply();
+    }
+
     public static Set<String> excludedChats(int account) {
         return preferences().getStringSet(exclusionsKey(account), Collections.emptySet());
     }
@@ -285,14 +296,15 @@ public final class BygramSpyMode {
     }
 
     public static synchronized void rememberReadDate(int account, long dialogId, int previousMaxMessageId, int maxMessageId, int date) {
-        if (!getBoolean(account, SPY_SAVE_READ_DATE) || maxMessageId <= 0 || date <= 0) return;
+        if (!getBoolean(account, SPY_SAVE_READ_DATE) || metadataExclusions(account, false).contains(Long.toString(dialogId)) || maxMessageId <= 0 || date <= 0) return;
         long owner = ownerId(account);
         if (owner == 0) return;
         String key = "bygram_read_ranges_owner_" + owner + '_' + dialogId;
         try {
             JSONArray ranges = new JSONArray(preferences().getString(key, "[]"));
             String baselineKey = "bygram_read_baseline_owner_" + owner + '_' + dialogId;
-            int previousMax = ranges.length() == 0 ? Math.max(0, previousMaxMessageId) : ranges.getJSONObject(ranges.length() - 1).optInt("end");
+            int previousMax = Math.max(0, previousMaxMessageId);
+            if (ranges.length() > 0) previousMax = Math.max(previousMax, ranges.getJSONObject(ranges.length() - 1).optInt("end"));
             if (maxMessageId <= previousMax) return;
             ranges.put(new JSONObject().put("start", previousMax + 1).put("end", maxMessageId).put("date", date));
             int cutoff = date - DATA_RETENTION_SECONDS;
@@ -363,7 +375,7 @@ public final class BygramSpyMode {
     }
 
     public static synchronized void rememberLastOnline(int account, long userId, int date) {
-        if (!getBoolean(account, SPY_SAVE_LAST_ONLINE) || userId <= 0 || userId == UserConfig.getInstance(account).getClientUserId() || date <= 0) return;
+        if (!getBoolean(account, SPY_SAVE_LAST_ONLINE) || metadataExclusions(account, true).contains(Long.toString(userId)) || userId <= 0 || userId == UserConfig.getInstance(account).getClientUserId() || date <= 0) return;
         int now = ConnectionsManager.getInstance(account).getCurrentTime();
         if (date > now || date <= now - DATA_RETENTION_SECONDS) return;
         long owner = ownerId(account);

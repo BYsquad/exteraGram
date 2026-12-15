@@ -76,7 +76,7 @@ class BygramPreferencesActivity : BasePreferencesActivity() {
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         when (Option.entries.getOrNull(item.id - 1) ?: return) {
             Option.HEADER -> (parentActivity as? LaunchActivity)?.checkAppUpdate(true)
-            Option.UPDATE -> BygramUpdates.getDownloadUrl()?.let { Browser.openUrlInSystemBrowser(parentActivity, it) }
+            Option.UPDATE -> (parentActivity as? LaunchActivity)?.downloadBygramUpdate()
             Option.GHOST -> presentFragment(BygramGhostPreferencesActivity().apply { setCurrentAccount(this@BygramPreferencesActivity.currentAccount) })
             Option.HIDDEN -> BygramPrivateChatsActivity.openHidden(this)
             Option.PROTECTED -> presentFragment(BygramPrivateChatsActivity(false).apply { setCurrentAccount(this@BygramPreferencesActivity.currentAccount) })

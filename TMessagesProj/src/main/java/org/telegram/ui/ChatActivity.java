@@ -3077,15 +3077,18 @@ public class ChatActivity extends BaseFragment implements
                 .setNegativeButton(getString(R.string.Cancel), (dialog, which) ->
                         org.telegram.messenger.BygramChatPrivacy.consumeHiddenAllowed(account, dialogId))
                 .setPositiveButton(getString(R.string.OK), (dialog, which) -> {
-                    if (org.telegram.messenger.BygramChatPrivacy.verifyPassword(account, dialogId, input.getText().toString())) {
-                        org.telegram.messenger.BygramChatPrivacy.allowOnce(account, dialogId);
-                        retry.run();
-                    } else {
-                        org.telegram.messenger.BygramChatPrivacy.consumeHiddenAllowed(account, dialogId);
-                        new org.telegram.ui.ActionBar.AlertDialog.Builder(context)
-                                .setTitle(getString(R.string.BygramPrivacyError))
-                                .setPositiveButton(getString(R.string.OK), null).show();
-                    }
+                    org.telegram.messenger.BygramChatPrivacy.verifyAsync(account, dialogId, input.getText().toString(), valid -> {
+                        if (context instanceof android.app.Activity activity && (activity.isDestroyed() || activity.isFinishing())) return;
+                        if (valid) {
+                            org.telegram.messenger.BygramChatPrivacy.allowOnce(account, dialogId);
+                            retry.run();
+                        } else {
+                            org.telegram.messenger.BygramChatPrivacy.consumeHiddenAllowed(account, dialogId);
+                            new org.telegram.ui.ActionBar.AlertDialog.Builder(context)
+                                    .setTitle(getString(R.string.BygramPrivacyError))
+                                    .setPositiveButton(getString(R.string.OK), null).show();
+                        }
+                    });
                 }).create();
         passwordDialog.setOnCancelListener(dialog ->
                 org.telegram.messenger.BygramChatPrivacy.consumeHiddenAllowed(account, dialogId));
@@ -32885,6 +32888,7 @@ public class ChatActivity extends BaseFragment implements
         int previousNoticeCount = bygramFlameNotices.entries().size();
         boolean restored = bygramFlameNotices.addRestores(bygramFlame.restoreEvents(), bygramFlame.restoreEvent());
         noticeAdded |= bygramFlameNotices.entries().size() != previousNoticeCount;
+        noticeAdded |= bygramFlameNotices.addRecoveryWarning(bygramFlame.recoveryWarningDay());
         noticeAdded |= bygramFlameNotices.addPermanentLoss(bygramFlame.burnedDay());
         bygramFlame.setRestoreCursor(bygramFlameNotices.restoreCursor());
         if (noticeAdded || restored || canRestoreChanged) {

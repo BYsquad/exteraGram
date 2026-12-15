@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
 public final class BygramUpdates {
-    private static final String SITE = "https://byxarek.site/TEST-PROJECT/BYgram/";
+    static final String SITE = "https://byxarek.site/TEST-PROJECT/BYgram/";
     public static final int RELEASE_NUMBER = BuildConfig.BYGRAM_RELEASE_NUMBER;
     private static final String LAST_RELEASE = "last_release";
     private static final String LAST_APK_NAME = "last_apk_name";
@@ -50,7 +50,7 @@ public final class BygramUpdates {
         });
     }
 
-    private static JSONObject fetchRelease() throws Exception {
+    static JSONObject fetchRelease() throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(SITE + "api/beta.json").openConnection();
         connection.setConnectTimeout(5000);
         connection.setReadTimeout(5000);

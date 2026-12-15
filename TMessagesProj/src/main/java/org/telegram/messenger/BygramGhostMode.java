@@ -85,12 +85,12 @@ public final class BygramGhostMode {
                 || request instanceof TLRPC.TL_messages_readSavedHistory
                 || request instanceof TLRPC.TL_messages_readMessageContents
                 || request instanceof TLRPC.TL_channels_readMessageContents
-                || request instanceof TLRPC.TL_messages_readReactions
                 || request instanceof TLRPC.TL_messages_readMentions;
     }
 
     public static boolean canSurfaceOnline(TLObject request) {
         return sentMessage(request) != null || isReadReceipt(request)
+                || request instanceof TLRPC.TL_messages_readReactions
                 || request instanceof TLRPC.TL_messages_editMessage
                 || request instanceof TLRPC.TL_messages_sendReaction
                 || request instanceof TLRPC.TL_messages_sendPaidReaction

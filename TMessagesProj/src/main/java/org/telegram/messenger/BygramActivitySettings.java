@@ -68,6 +68,10 @@ public final class BygramActivitySettings {
         Map<Long, Integer> viewers = getActivityPermissions(account);
         permissions &= ACTIVITY_ALL;
         if (userId > 0 && permissions != 0) viewers.put(userId, permissions); else viewers.remove(userId);
+        savePermissions(account, viewers);
+    }
+
+    public static void savePermissions(int account, Map<Long, Integer> viewers) {
         JSONObject stored = new JSONObject();
         try {
             for (Map.Entry<Long, Integer> viewer : viewers.entrySet()) {

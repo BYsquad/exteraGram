@@ -132,6 +132,7 @@ import org.telegram.messenger.BotGuardHelper;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.BygramUpdates;
+import org.telegram.messenger.BygramUpdateDownload;
 import org.telegram.messenger.BygramAccountService;
 import org.telegram.messenger.BygramGroupFlames;
 import org.telegram.messenger.ChannelBoostsController;
@@ -6377,13 +6378,19 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     BulletinFactory.of(fragment).createSimpleBulletin(R.raw.chats_infotip,
                             LocaleController.getString(R.string.BygramUpdateAvailable),
                             LocaleController.getString(R.string.BygramDownloadUpdate), Bulletin.DURATION_PROLONG,
-                            () -> Browser.openUrlInSystemBrowser(this, url)).show();
+                            this::downloadBygramUpdate).show();
                 } else {
                     BulletinFactory.of(fragment).createSimpleBulletin(R.raw.chats_infotip,
                             LocaleController.getString(success ? R.string.BygramUpdateCurrent : R.string.BygramUpdateFailed)).show();
                 }
             }
         });
+    }
+
+    private final BygramUpdateDownload bygramDownload = new BygramUpdateDownload(this);
+
+    public void downloadBygramUpdate() {
+        bygramDownload.start();
     }
 
     public void checkAppUpdateOld(boolean force, Browser.Progress progress) {
@@ -7343,6 +7350,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onDestroy() {
+        bygramDownload.cancel();
         GramWalletStorageAuth.onActivityDestroyed(this);
         PipCoordinator.getInstance().onActivityDestroy(this);
         isActive = false;
@@ -7471,6 +7479,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         BygramAccountService.pollProfileViews(currentAccount);
         WidgetMedia.onAppPaused(false);
         isResumed = true;
+        bygramDownload.onResume();
         PipCoordinator.getInstance().onActivityResume(this);
         if (onResumeStaticCallback != null) {
             onResumeStaticCallback.run();

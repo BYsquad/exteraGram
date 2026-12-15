@@ -135,6 +135,11 @@ public final class BygramFlame {
         return lost == day() - 2 ? lost : 0;
     }
 
+    public int recoveryWarningDay() {
+        return state != null && !busy && state.optInt("day") == day() && state.optInt("remaining") > 0
+                ? lostDay() : 0;
+    }
+
     public int burnedDay() {
         if (state == null || busy) return 0;
         int last = state.optInt("last_day");
@@ -294,6 +299,7 @@ public final class BygramFlame {
                 backgroundNotices.addRenames(renameEvents());
                 backgroundNotices.addRestores(restoreEvents(), restoreEvent());
                 render();
+                backgroundNotices.addRecoveryWarning(recoveryWarningDay());
                 backgroundNotices.addPermanentLoss(burnedDay());
             }
             done.run();
@@ -440,10 +446,11 @@ public final class BygramFlame {
 
     private void finish() {
         busy = false;
-        if (active && burnedDay() > 0) {
+        if (active && (recoveryWarningDay() > 0 || burnedDay() > 0)) {
             if (backgroundNotices == null) {
                 render();
             } else if (BygramGroupFlames.get(account).canCheck(peerId)) {
+                backgroundNotices.addRecoveryWarning(recoveryWarningDay());
                 backgroundNotices.addPermanentLoss(burnedDay());
             }
         }

@@ -9,6 +9,7 @@ public final class BygramDeviceReporter {
     private static final String STATISTICS = "usage_statistics";
     private static final long REPORT_INTERVAL_MS = 24 * 60 * 60 * 1000L;
     private static final long RETRY_DELAY_MS = 60_000;
+    private static final java.util.Map<Long, Integer> failures = new java.util.HashMap<>();
     private static final HashSet<Long> pendingAccounts = new HashSet<>();
 
     private BygramDeviceReporter() {}
@@ -55,10 +56,12 @@ public final class BygramDeviceReporter {
                 AndroidUtilities.runOnUIThread(() -> {
                     pendingAccounts.remove(userId);
                     reportAccount(userId);
-                }, RETRY_DELAY_MS);
+                }, (RETRY_DELAY_MS << Math.min(5, failures.merge(userId, 1, Integer::sum) - 1))
+                        + java.util.concurrent.ThreadLocalRandom.current().nextInt(5000));
                 return;
             }
             pendingAccounts.remove(userId);
+            failures.remove(userId);
             SharedPreferences.Editor saved = preferences.edit();
             if (preferenceChanged) saved.putBoolean(enabledKey, enabled);
             if (!enabled) saved.remove(versionKey).remove(timeKey);

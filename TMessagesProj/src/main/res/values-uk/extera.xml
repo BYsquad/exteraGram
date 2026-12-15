@@ -1096,6 +1096,12 @@
     <string name="BygramUpdateAvailable">Доступне оновлення BYgram</string>
     <string name="BygramDownloadUpdate">Завантажити</string>
     <string name="BygramUpdateCurrent">У вас остання версія</string>
+    <string name="BygramUpdateDownloading">Завантаження BYgram…</string>
+    <string name="BygramUpdateVerifying">Перевірка оновлення…</string>
+    <string name="BygramUpdateNetworkError">Не вдалося завантажити оновлення. Перевірте з’єднання та вільне місце.</string>
+    <string name="BygramUpdateInvalid">Оновлення не пройшло перевірку. Файл APK видалено.</string>
+    <string name="BygramUpdatePermission">Дозвольте BYgram встановлювати застосунки та повторіть спробу.</string>
+    <string name="BygramUpdateInstallerError">Не вдалося відкрити інсталятор Android.</string>
     <string name="BygramUpdateFailed">Не вдалося перевірити оновлення BYgram</string>
     <string name="BygramLocalChatFolderInfo">Ця папка зберігається на цьому пристрої.</string>
     <string name="BygramGhostMode">Режим привида</string>
@@ -1125,12 +1131,12 @@
     <string name="BygramOnlyDeletedMessages">Лише збережені видалені повідомлення</string>
     <string name="BygramSaveEdits">Зберігати історію редагувань</string>
     <string name="BygramSaveOwnDeleted">Зберігати свої повідомлення під час видалення мною</string>
-    <string name="BygramClearSpyData">Очистити історію редагувань, прочитання та онлайн</string>
+    <string name="BygramClearSpyData">Очистити правки та позначки</string>
     <string name="BygramSaveDeleted">Зберігати видалені та зникаючі повідомлення</string>
     <string name="BygramSpyMode">Шпигун</string>
     <string name="BygramClearSpyDataConfirm">Видалити локальну історію редагувань, дати прочитання та помічений час у мережі?</string>
     <string name="BygramSaveLastOnline">Зберігати останній онлайн</string>
-    <string name="BygramSaveReadDateInfo">Локально зберігає одну дату прочитання для кожного діапазону повідомлень, прочитаного одним оновленням.</string>
+    <string name="BygramSaveReadDateInfo">Локально зберігає одну дату прочитання для кожного діапазону повідомлень, прочитаного одним оновленням. До 256 діапазонів на чат, термін зберігання до 90 днів.</string>
     <string name="BygramEditHistory">Історія редагувань</string>
     <string name="BygramSaveLastOnlineInfo">Зберігає останній помічений час у мережі для користувачів із прихованим часом відвідування. Час приблизний.</string>
     <string name="BygramNoEditHistory">Збережених редагувань немає</string>
@@ -1210,6 +1216,7 @@
     <string name="BygramSpyChatDeleted">Чат із %1$s видалено</string>
     <string name="BygramSpyChatDeletedAt">Чат видалено %1$s</string>
     <string name="BygramFlameLostInChat">Серію вогника втрачено</string>
+    <string name="BygramFlameRecoveryWarning">Учорашній день не зараховано. Відновіть вогник через меню чату до опівночі за московським часом, інакше серія зникне назавжди.</string>
     <string name="BygramFlameBurnedInChat">Вогник остаточно згас. Поспілкуйтеся знову, щоб почати нову серію.</string>
     <string name="BygramFlameReminders">Нагадування про вогник</string>
     <string name="BygramFlameReminderText">Не дай згаснути вогнику з користувачем %1$s. Продовж його!</string>
@@ -1279,4 +1286,17 @@
     <string name="BygramPetHumanoidForm">Людиноподібна</string>
     <string name="BygramPetTops">Верх</string>
     <string name="BygramPetBottoms">Низ</string>
+    <string name="BygramIndependentStatus">Ці налаштування діють незалежно від режиму привида. Натисніть для налаштування.</string>
+    <string name="BygramRetryPublication">Стан публікації невідомий · Перевірити знову</string>
+    <string name="BygramUnpublish">Зняти фон з публікації</string>
+    <string name="BygramPauseReview">Призупинити розрахунок</string>
+    <string name="BygramResumeReview">Продовжити розрахунок</string>
+    <string name="BygramReviewPaused">Розрахунок призупинено</string>
+    <string name="BygramIncludePrivate">Враховувати приватні чати в підсумках та експорті</string>
+    <string name="BygramExcludePrivate">Виключити приватні чати з підсумків та експорту</string>
+    <string name="BygramExcludeRead">Не зберігати дати прочитання в…</string>
+    <string name="BygramExcludeOnline">Не зберігати час у мережі для…</string>
+    <string name="BygramClearArchive">Очистити архів видалених повідомлень</string>
+    <string name="BygramArchiveConfirm">Назавжди видалити архівні повідомлення (%1$d) та їхні локальні копії медіа для цього акаунта? Розмір папки медіа — %2$s.</string>
+    <string name="BygramArchiveResult">Видалено повідомлень — %1$d з %2$d.</string>
 </resources>

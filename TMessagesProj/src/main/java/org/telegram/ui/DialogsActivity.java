@@ -3606,16 +3606,34 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 glassEngine.invalidate();
             }
 
+            private int searchRevision;
+            private Runnable pendingPin;
+
             @Override
             public void onTextChanged(EditText editText) {
+                int revision = ++searchRevision;
+                if (pendingPin != null) AndroidUtilities.cancelRunOnUIThread(pendingPin);
                 String text = editText.getText().toString();
-                if (text.matches("[0-9]{4,}") && org.telegram.messenger.BygramChatPrivacy.hasPin(currentAccount)
-                        && org.telegram.messenger.BygramChatPrivacy.verifyPin(currentAccount, text)) {
-                    editText.setText("");
-                    if (!searchIsShowed) showSearch(true, false, true);
-                    if (searchViewPager != null) searchViewPager.showHiddenChats();
+                if (text.matches("[0-9]{4,}") && org.telegram.messenger.BygramChatPrivacy.hasPin(currentAccount)) {
+                    int account = currentAccount;
+                    pendingPin = () -> org.telegram.messenger.BygramChatPrivacy.verifyAsync(account, 0, text, valid -> {
+                        if (revision != searchRevision || currentAccount != account || !editText.isAttachedToWindow()
+                                || !editText.hasFocus() || !text.contentEquals(editText.getText())) return;
+                        if (!valid) {
+                            searchNormally(text);
+                            return;
+                        }
+                        editText.setText("");
+                        if (!searchIsShowed) showSearch(true, false, true);
+                        if (searchViewPager != null) searchViewPager.showHiddenChats();
+                    });
+                    AndroidUtilities.runOnUIThread(pendingPin, 180);
                     return;
                 }
+                searchNormally(text);
+            }
+
+            private void searchNormally(String text) {
                 if (!text.isEmpty() || (searchViewPager != null && searchViewPager.dialogsSearchAdapter != null && searchViewPager.dialogsSearchAdapter.hasRecentSearch()) || searchFiltersWasShowed || hasStories) {
                     searchWas = true;
                     if (!searchIsShowed) {
@@ -6629,19 +6647,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             TextView title = new TextView(context);
             title.setTextSize(17.5f);
             title.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-            title.setText(R.string.BygramUpdateAvailable);
+            title.setText(LocaleController.getString(R.string.BygramUpdateAvailable));
             labels.addView(title);
 
             TextView action = new TextView(context);
             action.setTextSize(15);
             action.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueText));
-            action.setText(R.string.BygramDownloadUpdate);
+            action.setText(LocaleController.getString(R.string.BygramDownloadUpdate));
             labels.addView(action);
 
             panel.setOnClickListener(v -> {
-                String downloadUrl = BygramUpdates.getDownloadUrl();
-                if (downloadUrl != null) {
-                    Browser.openUrlInSystemBrowser(v.getContext(), downloadUrl);
+                if (getParentActivity() instanceof LaunchActivity activity) {
+                    activity.downloadBygramUpdate();
                 }
             });
             bygramUpdatePanel = panel;

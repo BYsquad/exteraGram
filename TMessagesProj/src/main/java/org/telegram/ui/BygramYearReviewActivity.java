@@ -73,6 +73,7 @@ public final class BygramYearReviewActivity extends BaseFragment {
     private LinearLayout rows;
     private View spySection;
     private ActionBarMenuItem shareItem;
+    private boolean excludePrivate;
     private TextView heroCount, heroCaption;
     private android.widget.ProgressBar progress;
     private TextView progressPercent;
@@ -110,11 +111,22 @@ public final class BygramYearReviewActivity extends BaseFragment {
         actionBar.setItemsBackgroundColor(BORDER, false);
         actionBar.setCastShadows(false);
         shareItem = actionBar.createMenu().addItemWithWidth(SHARE_REVIEW, R.drawable.msg_shareout, dp(48), getString(R.string.ShareFile));
+        actionBar.createMenu().addItemWithWidth(2, R.drawable.msg_settings, dp(48), getString(R.string.Settings));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) finishFragment();
                 else if (id == SHARE_REVIEW) showShareOptions();
+                else if (id == 2) {
+                    AlertDialog.Builder options = new AlertDialog.Builder(getContext(), getResourceProvider())
+                            .setTitle(getString(R.string.BygramYearReview))
+                            .setPositiveButton(getString(statistics.isPaused() ? R.string.BygramResumeReview : R.string.BygramPauseReview),
+                                    (dialog, which) -> statistics.setPaused(!statistics.isPaused()))
+                            .setNegativeButton(getString(R.string.Cancel), null);
+                    if (self) options.setNeutralButton(getString(excludePrivate ? R.string.BygramIncludePrivate : R.string.BygramExcludePrivate),
+                            (dialog, which) -> { excludePrivate = !excludePrivate; render(); });
+                    showDialog(options.create());
+                }
             }
         });
         scroll = new ScrollView(context);
@@ -275,7 +287,7 @@ public final class BygramYearReviewActivity extends BaseFragment {
         rows.removeAllViews();
         spySection = null;
         if (self) {
-            BygramYearReview.AccountReview review = statistics.getAccountReview();
+            BygramYearReview.AccountReview review = statistics.getAccountReview(excludePrivate);
             if (review == null) {
                 updateHero(null, R.string.BygramYearCalculating);
             } else {

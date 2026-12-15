@@ -175,7 +175,14 @@ public final class BygramActivityController {
 
     public static void setCurrentActivity(int account, int type, long dialogId, TLRPC.User user, TLRPC.Chat chat) {
         long selfId = UserConfig.getInstance(account).getClientUserId();
-        if (selfId <= 0 || !BygramActivitySettings.isActivityEnabled(account)) return;
+        if (selfId <= 0) return;
+        if (!BygramActivitySettings.isActivityEnabled(account)) {
+            long until = preferences().getLong(key("clear_until", selfId), 0);
+            if (until > System.currentTimeMillis() && !clearRetries.containsKey(selfId)) {
+                retryClear(account, selfId, Math.min(80_000L, until - System.currentTimeMillis()));
+            }
+            return;
+        }
         if (!BygramActivitySettings.isPublicActivityEnabled(account) && BygramActivitySettings.getActivityPermissions(account).isEmpty()) return;
         if (type != BygramActivitySettings.ACTIVITY_DIALOGS && type != BygramActivitySettings.ACTIVITY_PROFILE && type != BygramActivitySettings.ACTIVITY_CHAT) return;
         if (type != BygramActivitySettings.ACTIVITY_DIALOGS && (dialogId == 0 || dialogId == selfId)) return;
@@ -185,6 +192,8 @@ public final class BygramActivityController {
         if (type != BygramActivitySettings.ACTIVITY_DIALOGS && title.isEmpty()) return;
         int peerKind = user != null ? (user.bot ? PEER_BOT : PEER_USER)
                 : chat != null ? (ChatObject.isChannelAndNotMegaGroup(chat) ? PEER_CHANNEL : PEER_GROUP) : 0;
+        cancelClear(selfId);
+        if (preferences().contains(key("clear_until", selfId))) preferences().edit().remove(key("clear_until", selfId)).apply();
         ownActivities[account] = new OwnActivity(selfId, type, dialogId, title, peerKind);
         sendActivity(account);
         scheduleHeartbeat();
@@ -271,11 +280,62 @@ public final class BygramActivityController {
         });
     }
 
+    private static final java.util.Map<Long, Runnable> clearRetries = new java.util.HashMap<>();
+
+    private static void cancelClear(long userId) {
+        Runnable pending = clearRetries.remove(userId);
+        if (pending != null) AndroidUtilities.cancelRunOnUIThread(pending);
+    }
+
     public static void clear(int account) {
         ownActivities[account] = null;
         long userId = UserConfig.getInstance(account).getClientUserId();
-        if (userId <= 0 || !hasSession(userId)) return;
-        request(userId, json("action", "clear"), true, null);
+        if (userId <= 0) return;
+        cancelClear(userId);
+        if (!hasSession(userId) && preferences().getString(key("refresh", userId), "").isEmpty()) return;
+        if (!BygramActivitySettings.isActivityEnabled(account)) {
+            preferences().edit().putLong(key("clear_until", userId), System.currentTimeMillis() + 80_000).apply();
+        }
+        retryClear(account, userId, 80_000);
+    }
+
+    private static void retryClear(int account, long userId, long duration) {
+        long deadline = android.os.SystemClock.elapsedRealtime() + duration;
+        Runnable attempt = new Runnable() {
+            int retries;
+
+            boolean current() {
+                return clearRetries.get(userId) == this && ownActivities[account] == null
+                        && UserConfig.getInstance(account).getClientUserId() == userId;
+            }
+
+            void finish(boolean ok) {
+                if (!current()) {
+                    clearRetries.remove(userId, this);
+                    return;
+                }
+                if (ok || android.os.SystemClock.elapsedRealtime() >= deadline) {
+                    if (preferences().contains(key("clear_until", userId))) preferences().edit().remove(key("clear_until", userId)).apply();
+                    cancelClear(userId);
+                } else {
+                    AndroidUtilities.runOnUIThread(this, 1000L << Math.min(++retries, 4));
+                }
+            }
+
+            @Override public void run() {
+                if (!current() || android.os.SystemClock.elapsedRealtime() >= deadline) {
+                    clearRetries.remove(userId, this);
+                    return;
+                }
+                ensureSession(account, ready -> {
+                    if (!current() || !ready) { finish(false); return; }
+                    request(userId, json("action", "clear"), true,
+                            response -> finish(response != null && response.optBoolean("ok")));
+                });
+            }
+        };
+        clearRetries.put(userId, attempt);
+        attempt.run();
     }
 
     public static void clearCurrentActivity(int account, int type, long peerId) {
@@ -394,7 +454,8 @@ public final class BygramActivityController {
                 token = BygramAccountService.accountToken(userId);
             }
             BygramNetwork.JsonResponse result = BygramNetwork.post(ENDPOINT, data, token, true, 1_000_000, remainingMs);
-            JSONObject response = result.body() == null ? new JSONObject() : result.body();
+            if (result == null || result.body() == null) return null;
+            JSONObject response = result.body();
             return response.put("_http_status", result.status());
         }, response -> {
             if (callback != null) callback.run(response);

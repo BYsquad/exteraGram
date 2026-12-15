@@ -6039,35 +6039,58 @@ public class MessagesStorage extends BaseController {
         BygramSpyMode.preferences().registerOnSharedPreferenceChangeListener(bygramSpyPreferenceListener);
         updateBygramSpyCapture();
 
-        // Import the original Spy flags, including older custom-params formats.
-        SQLiteCursor cursor = null;
-        try {
-            cursor = database.queryFinalized("SELECT m.uid, m.mid, m.custom_params FROM messages_v2 m " +
-                    "WHERE m.custom_params IS NOT NULL AND NOT EXISTS " +
-                    "(SELECT 1 FROM bygram_spy_messages a WHERE a.uid = m.uid AND a.mid = m.mid AND a.saved = 1)");
-            while (cursor.next()) {
-                TLRPC.Message message = new TLRPC.TL_message();
-                NativeByteBuffer params = cursor.byteBufferValue(2);
-                try {
-                    MessageCustomParamsHelper.readLocalParams(message, params);
-                } finally {
-                    if (params != null) params.reuse();
-                }
-                if (message.bygramDeleted) {
-                    archiveBygramSpyMessage(cursor.longValue(0), cursor.intValue(1), message);
-                }
-            }
-        } finally {
-            if (cursor != null) cursor.dispose();
-        }
+        importLegacySpyFlags();
         restoreBygramSpyMessages("1");
         bygramSpyOnlyDialogs.clear();
-        cursor = null;
+        SQLiteCursor cursor = null;
         try {
             cursor = database.queryFinalized("SELECT DISTINCT uid FROM bygram_spy_messages WHERE saved = 1");
             while (cursor.next()) refreshBygramSpyDialog(cursor.longValue(0));
         } finally {
             if (cursor != null) cursor.dispose();
+        }
+    }
+
+    // Checkpoint in the account database so restoring an older DB also restores its import state.
+    private void importLegacySpyFlags() throws SQLiteException {
+        database.executeFast("CREATE TABLE IF NOT EXISTS bygram_imports (version INTEGER PRIMARY KEY, last_row INTEGER, done INTEGER)").stepThis().dispose();
+        database.executeFast("INSERT OR IGNORE INTO bygram_imports VALUES (1, 0, 0)").stepThis().dispose();
+        while (database.executeInt("SELECT 1 FROM bygram_imports WHERE version=1 AND done=0") != null) {
+            database.executeFast("SAVEPOINT spy_import").stepThis().dispose();
+            boolean success = false;
+            try {
+                long last = 0;
+                int count = 0;
+                SQLiteCursor rows = database.queryFinalized("SELECT m.rowid,m.uid,m.mid,m.custom_params FROM messages_v2 m " +
+                        "WHERE m.rowid > (SELECT last_row FROM bygram_imports WHERE version=1) AND m.custom_params IS NOT NULL " +
+                        "AND NOT EXISTS (SELECT 1 FROM bygram_spy_messages a WHERE a.uid=m.uid AND a.mid=m.mid AND a.saved=1) " +
+                        "ORDER BY m.rowid LIMIT 512");
+                try {
+                    while (rows.next()) {
+                        last = rows.longValue(0);
+                        count++;
+                        NativeByteBuffer params = rows.byteBufferValue(3);
+                        TLRPC.Message message = new TLRPC.TL_message();
+                        try {
+                            MessageCustomParamsHelper.readLocalParams(message, params);
+                        } catch (RuntimeException invalid) {
+                            // A corrupt or newer local format must not block opening every dialog.
+                            FileLog.w("BYgram legacy import skipped unreadable local parameters");
+                            continue;
+                        } finally {
+                            if (params != null) params.reuse();
+                        }
+                        if (message.bygramDeleted) archiveBygramSpyMessage(rows.longValue(1), rows.intValue(2), message);
+                    }
+                } finally {
+                    rows.dispose();
+                }
+                database.executeFast("UPDATE bygram_imports SET last_row=" + last + ", done=" + (count < 512 ? 1 : 0) + " WHERE version=1").stepThis().dispose();
+                success = true;
+            } finally {
+                if (!success) database.executeFast("ROLLBACK TO spy_import").stepThis().dispose();
+                database.executeFast("RELEASE spy_import").stepThis().dispose();
+            }
         }
     }
 
@@ -6129,6 +6152,70 @@ public class MessagesStorage extends BaseController {
         } finally {
             cursor.dispose();
         }
+    }
+
+    public record SpyArchive(long owner, java.util.Map<Long, ArrayList<Integer>> messages, int count, long bytes) {}
+
+    public void inspectSpyArchive(Utilities.Callback<SpyArchive> callback) {
+        long owner = getUserConfig().getClientUserId();
+        if (owner <= 0) return;
+        storageQueue.postRunnable(() -> {
+            if (owner != getUserConfig().getClientUserId()) return;
+            java.util.Map<Long, ArrayList<Integer>> ids = new java.util.HashMap<>();
+            SQLiteCursor rows = null;
+            try {
+                rows = database.queryFinalized("SELECT uid,mid FROM bygram_spy_messages WHERE saved=1");
+                while (rows.next()) ids.computeIfAbsent(rows.longValue(0), ignored -> new ArrayList<>()).add(rows.intValue(1));
+            } catch (Exception e) {
+                checkSQLException(e);
+                AndroidUtilities.runOnUIThread(() -> callback.run(null));
+                return;
+            } finally {
+                if (rows != null) rows.dispose();
+            }
+            int count = ids.values().stream().mapToInt(ArrayList::size).sum();
+            BygramSpyMedia.measure(owner, bytes -> {
+                if (owner == getUserConfig().getClientUserId()) callback.run(new SpyArchive(owner, ids, count, bytes));
+            });
+        });
+    }
+
+    // Only the confirmed snapshot, never a server delete or a whole dialog.
+    public void clearSpyArchive(SpyArchive archive, Utilities.Callback<Integer> callback) {
+        storageQueue.postRunnable(() -> {
+            int removed = 0;
+            for (var entry : archive.messages().entrySet()) {
+                long did = entry.getKey();
+                if (did == 0) continue;
+                ArrayList<Integer> ids = entry.getValue();
+                for (int i = 0; i < ids.size(); i += 250) {
+                    if (archive.owner() != getUserConfig().getClientUserId()) return;
+                    ArrayList<Integer> batch = new ArrayList<>(ids.subList(i, Math.min(i + 250, ids.size())));
+                    SQLiteCursor saved = null;
+                    try {
+                        saved = database.queryFinalized("SELECT mid FROM bygram_spy_messages WHERE saved=1 AND uid=? AND mid IN ("
+                                + TextUtils.join(",", batch) + ")", did);
+                        batch.clear();
+                        while (saved.next()) batch.add(saved.intValue(0));
+                    } catch (SQLiteException e) {
+                        checkSQLException(e);
+                        continue;
+                    } finally {
+                        if (saved != null) saved.dispose();
+                    }
+                    if (batch.isEmpty()) continue;
+                    if (markMessagesAsDeletedInternal(did, batch, false, 0, 0) == null) continue;
+                    updateDialogsWithDeletedMessagesInternal(did, 0, batch, null);
+                    removed += batch.size();
+                }
+            }
+            int count = removed;
+            BygramSpyMedia.measure(archive.owner(), ignored -> {
+                if (archive.owner() != getUserConfig().getClientUserId()) return;
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+                callback.run(count);
+            });
+        });
     }
 
     boolean hasSavedBygramMessage(long dialogId, int messageId) {
@@ -9170,6 +9257,11 @@ public class MessagesStorage extends BaseController {
 
 
     public void processPendingRead(long dialogId, int maxPositiveId, int maxNegativeId, int scheduledCount) {
+        processPendingRead(dialogId, maxPositiveId, maxNegativeId, scheduledCount, null);
+    }
+
+    void processPendingRead(long dialogId, int maxPositiveId, int maxNegativeId, int scheduledCount,
+                            java.util.concurrent.atomic.AtomicInteger remaining) {
         int maxDate = lastSavedDate;
         storageQueue.postRunnable(() -> {
             SQLiteCursor cursor = null;
@@ -9223,7 +9315,7 @@ public class MessagesStorage extends BaseController {
                     state = database.executeFast("DELETE FROM unread_push_messages WHERE uid = ? AND date <= ?");
                     state.requery();
                     state.bindLong(1, dialogId);
-                    state.bindInteger(2, maxDate);
+                    state.bindInteger(2, remaining == null ? maxDate : 0);
                     state.step();
                     state.dispose();
                     state = null;
@@ -9261,6 +9353,7 @@ public class MessagesStorage extends BaseController {
                 state = null;
 
                 database.commitTransaction();
+                if (remaining != null) remaining.set(unreadCount);
 
                 if (isForum(dialogId, FORUM_TYPE_DIRECT | FORUM_TYPE_CHAT_TABS | FORUM_TYPE_BOT)) {
                     updateTopicsWithReadFromAllInternal(dialogId, oldMaxId, currentMaxId);
@@ -19162,6 +19255,27 @@ public class MessagesStorage extends BaseController {
                 loadUnreadMessages();
             } catch (Exception e) {
                 checkSQLException(e);
+            }
+        });
+    }
+
+    void snapshotActionRead(long did, long topic, java.util.function.BiConsumer<Integer, Integer> callback) {
+        if (!DialogObject.isEncryptedDialog(did)) {
+            getDialogMaxMessageId(did, topic, mid -> callback.accept(mid, 0));
+            return;
+        }
+        storageQueue.postRunnable(() -> {
+            SQLiteCursor rows = null;
+            try {
+                rows = database.queryFinalized("SELECT mid,date FROM messages_v2 WHERE uid=? AND out=0 ORDER BY date DESC,mid ASC LIMIT 1", did);
+                if (rows.next()) {
+                    int mid = rows.intValue(0), date = rows.intValue(1);
+                    AndroidUtilities.runOnUIThread(() -> callback.accept(mid, date));
+                }
+            } catch (SQLiteException e) {
+                checkSQLException(e);
+            } finally {
+                if (rows != null) rows.dispose();
             }
         });
     }

@@ -15,13 +15,11 @@ import android.app.PendingIntent;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.BitmapFactory;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
 import android.content.ComponentName;
 import android.os.Build;
-import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.LaunchActivity;
 
 public final class BygramAccountService {
@@ -107,7 +105,7 @@ public final class BygramAccountService {
         }
         if (!pollingProfileViews.add(account)) { if (done != null) done.run(); return; }
         long ownerId = UserConfig.getInstance(account).getClientUserId();
-        JSONObject data = json("action", "profile_views_poll");
+        JSONObject data = json("action", "profile_views_poll", "defer_notify", true);
         profileViewsRequest(account, data, (response, authUrl) -> {
             org.json.JSONArray views = response == null || !response.optBoolean("ok") ? null : response.optJSONArray("views");
             if (views == null || views.length() == 0) {
@@ -115,58 +113,84 @@ public final class BygramAccountService {
                 if (done != null) done.run();
                 return;
             }
-            java.util.concurrent.atomic.AtomicInteger remaining = new java.util.concurrent.atomic.AtomicInteger(views.length());
-            Runnable finished = () -> {
-                if (remaining.decrementAndGet() == 0) {
-                    pollingProfileViews.remove(account);
-                    if (done != null) done.run();
-                }
-            };
+            java.util.Map<Long, JSONObject> newest = new java.util.LinkedHashMap<>();
+            java.util.Map<Long, java.util.List<Long>> batches = new java.util.HashMap<>();
             for (int i = 0; i < views.length(); i++) {
-                JSONObject value = views.optJSONObject(i);
-                if (value == null) { finished.run(); continue; }
-                long viewerId = value.optLong("viewer_id");
-                String name = value.optString("viewer_name", "");
-                String avatarUrl = value.optString("avatar_url", "");
-                TLRPC.User user = MessagesController.getInstance(account).getUser(viewerId);
-                AvatarDrawable avatar = new AvatarDrawable();
-                if (user == null) avatar.setInfo(viewerId, name, ""); else avatar.setInfo(user);
-                Bitmap bitmap = null;
-                if (user != null && user.photo != null && user.photo.photo_small != null) {
-                    bitmap = BitmapFactory.decodeFile(FileLoader.getInstance(account).getPathToAttach(user.photo.photo_small, true).toString());
+                JSONObject visit = views.optJSONObject(i);
+                if (visit == null || visit.optLong("viewer_id") <= 0) continue;
+                long viewer = visit.optLong("viewer_id");
+                newest.putIfAbsent(viewer, visit);
+                if (visit.optLong("visit_id") > 0) {
+                    batches.computeIfAbsent(viewer, ignored -> new java.util.ArrayList<>()).add(visit.optLong("visit_id"));
                 }
-                if (bitmap != null || !avatarUrl.startsWith("https://byxarek.site/TEST-PROJECT/BYgram/api/avatar.php?")) {
-                    if (bitmap == null) bitmap = avatarBitmap(avatar);
-                    try { notifyProfileView(account, ownerId, viewerId, name, bitmap); }
-                    finally { finished.run(); }
-                    continue;
-                }
-                Bitmap fallback = avatarBitmap(avatar);
-                // ponytail: avatar downloads share the global queue; use a bounded pool if large visitor lists become common.
-                BygramNetwork.enqueue(BygramNetwork.IMAGES, 8_000,
-                        remainingMs -> BygramNetwork.get(avatarUrl, remainingMs, BitmapFactory::decodeStream),
-                        downloaded -> {
-                            try { notifyProfileView(account, ownerId, viewerId, name, downloaded == null ? fallback : downloaded); }
-                            finally { finished.run(); }
-                        });
             }
+            Runnable complete = () -> {
+                pollingProfileViews.remove(account);
+                if (done != null) done.run();
+            };
+            if (newest.isEmpty()) { complete.run(); return; }
+            JSONArray delivered = new JSONArray();
+            SharedPreferences delivery = ApplicationLoader.applicationContext.getSharedPreferences(
+                    "bygram_profile_views", Context.MODE_PRIVATE);
+            String pendingKey = "pending_ack_" + ownerId;
+            java.util.Set<String> confirmed = new java.util.HashSet<>(delivery.getStringSet(pendingKey, java.util.Collections.emptySet()));
+            java.util.concurrent.atomic.AtomicInteger remaining = new java.util.concurrent.atomic.AtomicInteger(newest.size());
+            newest.forEach((viewerId, visit) -> {
+                String name = visit.optString("viewer_name", "");
+                String url = visit.optString("avatar_url", "");
+                TLRPC.User user = MessagesController.getInstance(account).getUser(viewerId);
+                TLRPC.FileLocation photo = user == null || user.photo == null ? null : user.photo.photo_small;
+                BygramNetwork.<Bitmap>enqueue(BygramNetwork.IMAGES, 8000, remainingMs -> {
+                    BitmapFactory.Options options = new BitmapFactory.Options();
+                    options.inSampleSize = 2;
+                    if (photo != null) {
+                        Bitmap local = BitmapFactory.decodeFile(FileLoader.getInstance(account).getPathToAttach(photo, true).toString(), options);
+                        if (local != null) return local;
+                    }
+                    if (!url.startsWith(ENDPOINT + "avatar.php?")) return null;
+                    return BygramNetwork.get(url, remainingMs, input -> BitmapFactory.decodeStream(input, null, options));
+                }, bitmap -> {
+                    try {
+                        java.util.List<Long> ids = batches.get(viewerId);
+                        boolean posted = ids != null && ids.stream().allMatch(id -> confirmed.contains(Long.toString(id)));
+                        if ((posted || notifyProfileView(account, ownerId, viewerId, name, bitmap)) && ids != null) {
+                            for (long id : ids) {
+                                delivered.put(id);
+                                confirmed.add(Long.toString(id));
+                            }
+                        }
+                    } catch (RuntimeException error) {
+                        FileLog.e(error);
+                    } finally {
+                        if (remaining.decrementAndGet() == 0) {
+                            if (delivered.length() == 0 || UserConfig.getInstance(account).getClientUserId() != ownerId) {
+                                complete.run();
+                            } else {
+                                java.util.Set<String> pending = new java.util.HashSet<>();
+                                for (int i = 0; i < delivered.length(); i++) pending.add(delivered.optString(i));
+                                delivery.edit().putStringSet(pendingKey, pending).apply();
+                                profileViewsRequest(account, json("action", "profile_views_ack", "visit_ids", delivered),
+                                        (ack, ignored) -> {
+                                            if (ack != null && ack.optBoolean("ok")) delivery.edit().remove(pendingKey).apply();
+                                            complete.run();
+                                        });
+                            }
+                        }
+                    }
+                });
+            });
         });
     }
 
-    private static Bitmap avatarBitmap(AvatarDrawable avatar) {
-        Bitmap bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap); avatar.setBounds(0, 0, 96, 96); avatar.draw(canvas);
-        return bitmap;
-    }
-
-    private static void notifyProfileView(int account, long ownerId, long viewerId, String name, Bitmap bitmap) {
-        if (UserConfig.getInstance(account).getClientUserId() != ownerId || !profileViewsEnabled(account)) return;
+    private static boolean notifyProfileView(int account, long ownerId, long viewerId, String name, Bitmap bitmap) {
+        if (UserConfig.getInstance(account).getClientUserId() != ownerId || !profileViewsEnabled(account)) return false;
         Context context = ApplicationLoader.applicationContext;
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager == null) return;
+        if (manager == null || !androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return false;
         String channel = "bygram_profile_views";
         if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(channel,
                 LocaleController.getString(R.string.BygramProfileViews), NotificationManager.IMPORTANCE_DEFAULT));
+        if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(channel).getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
         Intent intent = new Intent(context, LaunchActivity.class);
         intent.setAction(OPEN_PROFILE_VIEWS);
         intent.setData(Uri.parse("bygram://profile-views/" + ownerId));
@@ -179,9 +203,9 @@ public final class BygramAccountService {
                 .setSmallIcon(R.drawable.notification).setLargeIcon(bitmap)
                 .setContentTitle(LocaleController.getString(R.string.BygramProfileViews))
                 .setContentText(LocaleController.formatString(R.string.BygramProfileViewsNotification, name))
-                .setContentIntent(pending).setAutoCancel(true).build();
-        try { manager.notify("bygram_profile_views_" + account, (int) (viewerId ^ (viewerId >>> 32)), notification); }
-        catch (SecurityException error) { FileLog.e(error); }
+                .setOnlyAlertOnce(true).setContentIntent(pending).setAutoCancel(true).build();
+        manager.notify("bygram_profile_views_" + account, (int) (viewerId ^ (viewerId >>> 32)), notification);
+        return true;
     }
 
     private static SharedPreferences accountSessions() {

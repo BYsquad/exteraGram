@@ -1862,10 +1862,13 @@ public class FileLoadOperation {
         }, null, null, 0, datacenterId, ConnectionsManager.ConnectionTypeGeneric, true);
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger lateResults = new java.util.concurrent.atomic.AtomicInteger();
+
     protected boolean processRequestResult(RequestInfo requestInfo, TLRPC.TL_error error) {
         if (state != stateDownloading && state != stateCancelling) {
             if (BuildVars.DEBUG_VERSION && state == stateFinished) {
-                FileLog.e(new FileLog.IgnoreSentException("trying to write to finished file " + fileName + " offset " + requestInfo.offset + " " + totalBytesCount + " reqToken="+requestInfo.requestToken+" (state=" + state + ")"));
+                int count = lateResults.incrementAndGet();
+                if ((count & (count - 1)) == 0) FileLog.d("Late download results count=" + count);
             }
             return false;
         }

@@ -1422,6 +1422,12 @@
     <string name="BygramUpdateAvailable">Доступно обновление BYgram</string>
     <string name="BygramDownloadUpdate">Скачать</string>
     <string name="BygramUpdateCurrent">У вас последняя версия</string>
+    <string name="BygramUpdateDownloading">Скачивание BYgram…</string>
+    <string name="BygramUpdateVerifying">Проверка обновления…</string>
+    <string name="BygramUpdateNetworkError">Не удалось скачать обновление. Проверьте подключение и свободное место.</string>
+    <string name="BygramUpdateInvalid">Обновление не прошло проверку. Файл APK удалён.</string>
+    <string name="BygramUpdatePermission">Разрешите BYgram устанавливать приложения и повторите попытку.</string>
+    <string name="BygramUpdateInstallerError">Не удалось открыть установщик Android.</string>
     <string name="BygramUpdateFailed">Не удалось проверить обновления BYgram</string>
     <string name="BygramLocalChatFolderInfo">Эта папка хранится на этом устройстве.</string>
     <string name="BygramGhostMode">Режим призрака</string>
@@ -1451,12 +1457,12 @@
     <string name="BygramOnlyDeletedMessages">Только сохранённые удалённые сообщения</string>
     <string name="BygramSaveEdits">Сохранять историю правок</string>
     <string name="BygramSaveOwnDeleted">Сохранять свои сообщения при удалении мной</string>
-    <string name="BygramClearSpyData">Очистить данные режима «Шпион»</string>
+    <string name="BygramClearSpyData">Очистить правки и отметки</string>
     <string name="BygramSaveDeleted">Сохранять удалённые и исчезающие сообщения</string>
     <string name="BygramSpyMode">Шпион</string>
     <string name="BygramClearSpyDataConfirm">Удалить локальную историю правок, даты прочтения и замеченное время в сети?</string>
     <string name="BygramSaveLastOnline">Сохранять последний онлайн</string>
-    <string name="BygramSaveReadDateInfo">Локально сохраняет одну дату прочтения для каждого диапазона сообщений, прочитанного одним обновлением.</string>
+    <string name="BygramSaveReadDateInfo">Локально сохраняет одну дату прочтения для каждого диапазона сообщений, прочитанного одним обновлением. До 256 диапазонов на чат, срок хранения до 90 дней.</string>
     <string name="BygramEditHistory">История правок</string>
     <string name="BygramSaveLastOnlineInfo">Сохраняет последнее замеченное время в сети для пользователей со скрытым временем посещения. Время приблизительное.</string>
     <string name="BygramNoEditHistory">Сохранённых правок нет</string>
@@ -1536,6 +1542,7 @@
     <string name="BygramSpyChatDeleted">Чат с %1$s удалён</string>
     <string name="BygramSpyChatDeletedAt">Чат удалён %1$s</string>
     <string name="BygramFlameLostInChat">Серия огонька потеряна</string>
+    <string name="BygramFlameRecoveryWarning">Вчерашний день не засчитался. Восстановите огонёк через меню чата до полуночи по Москве, иначе серия пропадёт окончательно.</string>
     <string name="BygramFlameBurnedInChat">Огонёк окончательно погас. Пообщайтесь снова, чтобы начать новую серию.</string>
     <string name="BygramFlameReminders">Напоминания об огоньке</string>
     <string name="BygramFlameReminderText">Не дай прерваться пламени с пользователем %1$s. Продли его!</string>
@@ -1619,4 +1626,17 @@
     <string name="BygramFlamePetOutfitChanged">Наряд Серийчика изменён. Автор — %1$s.</string>
     <string name="BygramSystemNoticeTime">Показывать время в системных уведомлениях чата</string>
     <string name="BygramPetGestureHint">Перетащите вещь, чтобы сдвинуть её. Сведите или разведите два пальца, чтобы изменить размер.</string>
+    <string name="BygramIndependentStatus">Эти настройки действуют независимо от режима призрака. Нажмите для настройки.</string>
+    <string name="BygramRetryPublication">Статус публикации неизвестен · Проверить снова</string>
+    <string name="BygramUnpublish">Снять фон с публикации</string>
+    <string name="BygramPauseReview">Приостановить расчёт</string>
+    <string name="BygramResumeReview">Продолжить расчёт</string>
+    <string name="BygramReviewPaused">Расчёт приостановлен</string>
+    <string name="BygramIncludePrivate">Учитывать приватные чаты в итогах и экспорте</string>
+    <string name="BygramExcludePrivate">Исключить приватные чаты из итогов и экспорта</string>
+    <string name="BygramExcludeRead">Не сохранять даты прочтения в…</string>
+    <string name="BygramExcludeOnline">Не сохранять время в сети для…</string>
+    <string name="BygramClearArchive">Очистить архив удалённых сообщений</string>
+    <string name="BygramArchiveConfirm">Безвозвратно удалить архивные сообщения (%1$d) и их локальные копии медиа для этого аккаунта? Размер папки медиа — %2$s.</string>
+    <string name="BygramArchiveResult">Удалено сообщений — %1$d из %2$d.</string>
 </resources>

@@ -43,12 +43,12 @@ public final class BygramProfileBackground {
     public static boolean showOthers(long userId) { return BygramPreferences.getUserBoolean(userId, "bygram_background_others", true); }
     public static void setShowOthers(int account, boolean show) { BygramPreferences.setBoolean(account, "bygram_background_others", show); }
 
-    public static void save(long userId, Uri uri, boolean remove, boolean privateBackground, boolean stretch, SaveCallback callback) {
-        save(userId, uri, remove, privateBackground, stretch, true, callback);
+    public static void save(long userId, Uri uri, boolean remove, boolean privateBackground, boolean stretch, String revision, SaveCallback callback) {
+        save(userId, uri, remove, privateBackground, stretch, revision, true, callback);
     }
 
     private static void save(long userId, Uri uri, boolean remove, boolean privateBackground, boolean stretch,
-                             boolean canRegister, SaveCallback callback) {
+                             String revision, boolean canRegister, SaveCallback callback) {
         Utilities.globalQueue.postRunnable(() -> {
             try {
                 byte[] image = remove ? null : uri != null ? read(uri) : hasLocal(userId) ? file(userId).readFully() : null;
@@ -65,18 +65,19 @@ public final class BygramProfileBackground {
                         AndroidUtilities.runOnUIThread(() -> callback.complete(false, null));
                     }
                 });
-                boolean wasPublic = hasLocal(userId) && !isPrivate(userId);
+                boolean wasPublic = !revision.isEmpty();
                 if (!wasPublic && (image == null || privateBackground)) {
                     persist.run();
                     return;
                 }
                 JSONObject data = BygramAccountService.json("action", "profile_background_put", "user_id", userId, "full_profile", stretch);
+                data.put("expected_revision", revision);
                 data.put("image", image != null && !privateBackground ? Base64.encodeToString(image, Base64.NO_WRAP) : "");
                 BygramAccountService.profileBackgroundRequest(userId, data, true, response -> {
                     if (response != null && response.optBoolean("ok")) persist.run();
                     else if (response != null && response.optBoolean("needs_registration") && canRegister) {
                         BygramAccountService.registerAccount(userId, (registered, url) -> {
-                            if (registered) save(userId, uri, remove, privateBackground, stretch, false, callback);
+                            if (registered) save(userId, uri, remove, privateBackground, stretch, revision, false, callback);
                             else callback.complete(false, url);
                         });
                     } else callback.complete(false, null);
@@ -100,27 +101,32 @@ public final class BygramProfileBackground {
         }
     }
 
-    public static void restoreExisting(long userId, Runnable callback) {
-        if (userId <= 0 || hasLocal(userId) || prefs().contains("bygram_background_private_" + userId)) {
-            callback.run();
-            return;
-        }
+    // null means unknown (network failure), empty means confirmed absent.
+    public static void restoreExisting(long userId, Utilities.Callback<String> callback) {
+        if (userId <= 0) { callback.run(null); return; }
         fetchMetadata(userId, metadata -> {
-            String revision = metadata == null ? "" : metadata.optString("revision");
-            if (!revision.matches("[0-9a-f]{64}")) {
-                callback.run();
+            if (metadata == null || !metadata.optBoolean("ok") || !metadata.has("revision")) {
+                callback.run(null);
                 return;
             }
-            BygramNetwork.enqueue(BygramNetwork.IMAGES, 35_000,
-                    remainingMs -> {
-                        byte[] data = download(userId, revision, remainingMs);
-                        if (!hasLocal(userId) && !prefs().contains("bygram_background_private_" + userId)) {
-                            write(userId, data);
-                            prefs().edit().putBoolean("bygram_background_private_" + userId, false)
-                                    .putBoolean("bygram_background_stretch_" + userId, metadata.optBoolean("full_profile")).apply();
-                        }
-                        return data;
-                    }, result -> callback.run());
+            String revision = metadata.optString("revision");
+            if (!revision.isEmpty() && !revision.matches("[0-9a-f]{64}")) { callback.run(null); return; }
+            if (revision.isEmpty() || hasLocal(userId)) {
+                if (revision.isEmpty() && hasLocal(userId) && !isPrivate(userId)) {
+                    prefs().edit().putBoolean("bygram_background_private_" + userId, true).apply();
+                }
+                callback.run(revision);
+                return;
+            }
+            BygramNetwork.enqueue(BygramNetwork.IMAGES, 35_000, remainingMs -> {
+                byte[] data = download(userId, revision, remainingMs);
+                if (!hasLocal(userId)) {
+                    write(userId, data);
+                    prefs().edit().putBoolean("bygram_background_private_" + userId, false)
+                            .putBoolean("bygram_background_stretch_" + userId, metadata.optBoolean("full_profile")).apply();
+                }
+                return data;
+            }, result -> callback.run(revision));
         });
     }
 

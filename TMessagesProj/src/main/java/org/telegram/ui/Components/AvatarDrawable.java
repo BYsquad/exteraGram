@@ -630,6 +630,9 @@ public class AvatarDrawable extends Drawable {
         }
         namePaint.setColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_avatar_text), alpha));
         Paint backgroundPaint = Theme.avatar_backgroundPaint;
+        if (backgroundPaint == null || android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        }
         if (hasAdvancedGradient && advancedGradient != null) {
             advancedGradient.setBounds(bounds.left, bounds.top, bounds.left + size, bounds.top + size);
             backgroundPaint = advancedGradient.paint;

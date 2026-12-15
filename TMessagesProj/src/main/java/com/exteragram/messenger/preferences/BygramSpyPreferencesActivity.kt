@@ -37,6 +37,8 @@ class BygramSpyPreferencesActivity : BasePreferencesActivity() {
         }
         items.add(UItem.asButton(exclusionsId, R.drawable.msg_permissions, getString(R.string.BygramSpyExcludedChats)))
         items.add(UItem.asShadow(getString(R.string.BygramSpyExcludedChatsInfo)))
+        items.add(UItem.asButton(102, getString(R.string.BygramExcludeRead)))
+        items.add(UItem.asButton(103, getString(R.string.BygramExcludeOnline)))
         items.add(UItem.asHeader(getString(R.string.BygramSpyDeletionNotifications)))
         for (type in BygramSpyMode.DeletionNotification.entries) {
             items.add(UItem.asCheck(notificationId + type.ordinal, getString(type.title))
@@ -44,6 +46,7 @@ class BygramSpyPreferencesActivity : BasePreferencesActivity() {
         }
         items.add(UItem.asShadow())
         items.add(UItem.asHeader(getString(R.string.DataSettings)))
+        items.add(UItem.asButton(104, R.drawable.msg_delete, getString(R.string.BygramClearArchive)))
         items.add(UItem.asButton(clearId, R.drawable.msg_delete, getString(R.string.BygramClearSpyData)))
         items.add(UItem.asShadow())
     }
@@ -57,13 +60,39 @@ class BygramSpyPreferencesActivity : BasePreferencesActivity() {
         } else if (notification != null) {
             notification.setEnabled(currentAccount, !notification.isEnabled(currentAccount))
             refreshPreferenceItems()
-        } else if (item.id == exclusionsId) {
-            val selected = BygramSpyMode.excludedChats(currentAccount).mapNotNull { it.toLongOrNull() }
-            val picker = BygramPeerPickerActivity(getString(R.string.BygramSpyExcludedChats), true) { ids ->
-                BygramSpyMode.setExcludedChats(currentAccount, ids)
+        } else if (item.id == 104) {
+            val storage = org.telegram.messenger.MessagesStorage.getInstance(currentAccount)
+            storage.inspectSpyArchive { archive ->
+                if (parentActivity == null) return@inspectSpyArchive
+                if (archive == null) {
+                    showDialog(AlertDialog.Builder(context).setMessage(getString(R.string.ErrorOccurred)).setPositiveButton(getString(R.string.OK), null).create())
+                    return@inspectSpyArchive
+                }
+                showDialog(AlertDialog.Builder(context).setTitle(getString(R.string.BygramClearArchive))
+                    .setMessage(org.telegram.messenger.LocaleController.formatString(R.string.BygramArchiveConfirm,
+                        archive.count(), org.telegram.messenger.AndroidUtilities.formatFileSize(archive.bytes())))
+                    .setNegativeButton(getString(R.string.Cancel), null)
+                    .setPositiveButton(getString(R.string.Delete)) { _, _ ->
+                        storage.clearSpyArchive(archive) { removed ->
+                            if (parentActivity != null) showDialog(AlertDialog.Builder(context)
+                                .setMessage(org.telegram.messenger.LocaleController.formatString(R.string.BygramArchiveResult, removed, archive.count()))
+                                .setPositiveButton(getString(R.string.OK), null).create())
+                        }
+                    }.create())
+            }
+        } else if (item.id in exclusionsId..103) {
+            val history = item.id == exclusionsId
+            val online = item.id == 103
+            val selected = (if (history) BygramSpyMode.excludedChats(currentAccount)
+                else BygramSpyMode.metadataExclusions(currentAccount, online)).mapNotNull { it.toLongOrNull() }
+            val title = if (history) R.string.BygramSpyExcludedChats else if (online) R.string.BygramExcludeOnline else R.string.BygramExcludeRead
+            val picker = BygramPeerPickerActivity(getString(title), true) { ids ->
+                if (history) BygramSpyMode.setExcludedChats(currentAccount, ids)
+                else BygramSpyMode.setMetadataExclusions(currentAccount, online, ids)
             }
             picker.setCurrentAccount(currentAccount)
             for (id in (messagesController.getAllDialogs().map { it.id } + selected).distinct()) {
+                if (online && !DialogObject.isUserDialog(id)) continue
                 val peer = when {
                     DialogObject.isUserDialog(id) -> messagesController.getUser(id)
                     DialogObject.isChatDialog(id) -> messagesController.getChat(-id)

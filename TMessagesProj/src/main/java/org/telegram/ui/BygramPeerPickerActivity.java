@@ -76,6 +76,7 @@ public final class BygramPeerPickerActivity extends BasePreferencesActivity {
     private final boolean multiple;
     private final Utilities.Callback<ArrayList<Long>> onSelected;
     private final ArrayList<Long> ids = new ArrayList<>();
+    private final java.util.HashSet<Long> added = new java.util.HashSet<>();
     private final ArrayList<TLObject> peers = new ArrayList<>();
     private final LinkedHashSet<Long> selected = new LinkedHashSet<>();
     private Runnable confirmed;
@@ -93,7 +94,7 @@ public final class BygramPeerPickerActivity extends BasePreferencesActivity {
     }
 
     public void add(long id, TLObject peer) {
-        if (peer == null || ids.contains(id)) return;
+        if (peer == null || !added.add(id)) return;
         ids.add(id);
         peers.add(peer);
     }

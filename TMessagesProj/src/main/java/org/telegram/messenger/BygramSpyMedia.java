@@ -200,6 +200,21 @@ public final class BygramSpyMedia {
         }
     }
 
+    static void measure(long owner, Utilities.Callback<Long> result) {
+        queue.postRunnable(() -> {
+            long bytes = size(directory(owner, 0, 0));
+            AndroidUtilities.runOnUIThread(() -> result.run(bytes));
+        });
+    }
+
+    private static long size(File entry) {
+        if (entry.isFile()) return entry.length();
+        File[] children = entry.listFiles();
+        long bytes = 0;
+        if (children != null) for (File child : children) bytes += size(child);
+        return bytes;
+    }
+
     private static void delete(File file) {
         File[] children = file.listFiles();
         if (children != null) for (File child : children) delete(child);

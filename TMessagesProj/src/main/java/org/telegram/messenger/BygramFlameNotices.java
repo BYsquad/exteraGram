@@ -12,6 +12,8 @@ import java.util.Comparator;
 import java.util.List;
 
 public final class BygramFlameNotices {
+    private static final int RECOVERY_WARNING = -2;
+
     public record Notice(int lostDay, int date, int messageId, long restoredBy, int remaining,
                          long renameId, long renamedBy, String petName, boolean outfitChanged, boolean clothingFitted) implements TimelineNotice {
         public Notice(int lostDay, int date, int messageId, long restoredBy, int remaining) {
@@ -24,6 +26,10 @@ public final class BygramFlameNotices {
 
         public boolean isPermanentLoss() {
             return remaining == -1;
+        }
+
+        public boolean isRecoveryWarning() {
+            return remaining == RECOVERY_WARNING;
         }
 
         public String text(int account, long userId) {
@@ -44,6 +50,7 @@ public final class BygramFlameNotices {
                         : LocaleController.formatString(R.string.BygramFlameRestoredByPeer,
                                 DialogObject.getName(account, restoredBy), remaining);
             }
+            if (isRecoveryWarning()) return LocaleController.getString(R.string.BygramFlameRecoveryWarning);
             return LocaleController.getString(isPermanentLoss() ? R.string.BygramFlameBurnedInChat : R.string.BygramFlameLostInChat);
         }
 
@@ -117,7 +124,9 @@ public final class BygramFlameNotices {
                 long renameId = row.optLong(5);
                 Notice notice = new Notice(row.getInt(0), row.getInt(1), row.getInt(2), row.getLong(3), row.getInt(4),
                         renameId, row.optLong(6), row.optString(7), row.optBoolean(8), row.optBoolean(9));
-                if (notice.renameId() > 0 || notice.isRestoration() || notice.isPermanentLoss()) notices.add(notice);
+                if (notice.renameId() > 0 || notice.isRestoration() || notice.isPermanentLoss() || notice.isRecoveryWarning()) {
+                    notices.add(notice);
+                }
                 renameCursor = Math.max(renameCursor, renameId);
             }
         } catch (JSONException error) {
@@ -217,6 +226,20 @@ public final class BygramFlameNotices {
         save();
         if (newestOutfit != null) {
             BygramSystemNotices.outfitChanged(account, userId, dialogId, newestOutfit);
+        }
+        return true;
+    }
+
+    public boolean addRecoveryWarning(int lostDay) {
+        if (lostDay <= 0 || notices.stream().anyMatch(entry -> entry.lostDay() == lostDay
+                && (entry.isRestoration() || entry.isPermanentLoss()))) {
+            return false;
+        }
+        Notice warning = new Notice(lostDay, BygramFlame.startOfDay(lostDay + 2), 0, 0, RECOVERY_WARNING);
+        if (!append(warning)) return false;
+        save();
+        if (latest != warning) {
+            BygramSystemNotices.changed(account, dialogId, warning.date(), warning.text(account, userId), true);
         }
         return true;
     }

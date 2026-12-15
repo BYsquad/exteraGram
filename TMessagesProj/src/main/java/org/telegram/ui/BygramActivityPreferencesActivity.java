@@ -42,9 +42,10 @@ public final class BygramActivityPreferencesActivity extends BasePreferencesActi
             Map<Long, Integer> selected = BygramActivitySettings.getActivityPermissions(currentAccount);
             for (long userId : ids) {
                 if (!selected.containsKey(userId)) {
-                    BygramActivitySettings.setActivityPermissions(currentAccount, userId, BygramActivitySettings.ACTIVITY_CHAT);
+                    selected.put(userId, BygramActivitySettings.ACTIVITY_CHAT);
                 }
             }
+            BygramActivitySettings.savePermissions(currentAccount, selected);
             BygramActivityController.updateViewers(currentAccount);
             refreshPreferenceItems();
         });

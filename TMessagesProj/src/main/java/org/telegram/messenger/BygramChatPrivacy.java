@@ -19,6 +19,39 @@ public final class BygramChatPrivacy {
 
     private BygramChatPrivacy() {}
 
+    private static final DispatchQueue2 secrets = new DispatchQueue2("bygramSecrets");
+
+    public static void verifyAsync(int account, long id, String input, Utilities.Callback<Boolean> callback) {
+        long owner = UserConfig.getInstance(account).getClientUserId();
+        String name = key(account, id == 0 ? "pin" : "lock", id);
+        String stored = prefs().getString(name, null);
+        secrets.postRunnable(() -> {
+            boolean valid = matches(input, stored);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (owner > 0 && owner == UserConfig.getInstance(account).getClientUserId()) {
+                    callback.run(valid && stored.equals(prefs().getString(name, null)));
+                }
+            });
+        });
+    }
+
+    public static void saveAsync(int account, long id, String input, Runnable done) {
+        long owner = UserConfig.getInstance(account).getClientUserId();
+        if (owner <= 0 || input.length() < 4 || id == 0 && !input.matches("[0-9]+")) return;
+        secrets.postRunnable(() -> {
+            String encoded = verifier(input);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (owner != UserConfig.getInstance(account).getClientUserId()) return;
+                prefs().edit().putString(key(account, id == 0 ? "pin" : "lock", id), encoded).apply();
+                if (id != 0) {
+                    NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload);
+                    NotificationsController.getInstance(account).showNotifications();
+                }
+                done.run();
+            });
+        });
+    }
+
     private static SharedPreferences prefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences("bygram_chat_privacy", 0);
     }
@@ -78,8 +111,14 @@ public final class BygramChatPrivacy {
     }
 
     public static void setHidden(int account, long dialogId, boolean hidden) {
+        setHidden(account, java.util.Collections.singleton(dialogId), hidden);
+    }
+
+    public static void setHidden(int account, java.util.Collection<Long> dialogs, boolean hidden) {
         Set<String> ids = hiddenIds(account);
-        if (hidden) ids.add(Long.toString(dialogId)); else ids.remove(Long.toString(dialogId));
+        for (long id : dialogs) {
+            if (hidden) ids.add(Long.toString(id)); else ids.remove(Long.toString(id));
+        }
         prefs().edit().putStringSet(key(account, "hidden", 0), ids).apply();
         NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload);
         NotificationsController.getInstance(account).showNotifications();

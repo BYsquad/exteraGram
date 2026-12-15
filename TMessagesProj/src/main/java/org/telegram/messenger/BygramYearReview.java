@@ -212,6 +212,16 @@ public final class BygramYearReview extends BaseController implements Notificati
         super(account);
         selfId = getUserConfig().getClientUserId();
         sharedReviews = preferences(selfId);
+        long now = SystemClock.elapsedRealtime();
+        long savedAt = sharedReviews.getLong("limit_elapsed", -1);
+        long wait = sharedReviews.getLong("limit_ms", 0);
+        long boot = System.currentTimeMillis() - now;
+        boolean sameBoot = Math.abs(boot - (sharedReviews.getLong("limit_wall", 0) - savedAt)) < 60_000;
+        long elapsed = sameBoot && savedAt >= 0 && now >= savedAt ? now - savedAt
+                : Math.max(0, System.currentTimeMillis() - sharedReviews.getLong("limit_wall", 0));
+        if (elapsed < wait) floodWaitUntil = now + wait - elapsed;
+        paused = sharedReviews.getBoolean("paused", false);
+        pageInterval = sharedReviews.getLong("interval", PAGE_DELAY);
         checkpoints = ApplicationLoader.applicationContext.getSharedPreferences("bygram_year_2026_progress_" + selfId, Context.MODE_PRIVATE);
         for (int event : EVENTS) getNotificationCenter().addObserver(this, event);
     }
@@ -356,9 +366,30 @@ public final class BygramYearReview extends BaseController implements Notificati
         return historyProgress(conversation == null ? null : conversation.scan);
     }
 
+    private boolean paused;
+    private long pageInterval;
+
+    public boolean isPaused() { return paused; }
+
+    public void setPaused(boolean value) {
+        paused = value;
+        sharedReviews.edit().putBoolean("paused", value).apply();
+        if (paused) {
+            AndroidUtilities.cancelRunOnUIThread(nextPage);
+            scheduledAt = Long.MAX_VALUE;
+            cancelScanRequest();
+        } else {
+            schedule(0);
+        }
+        publish();
+    }
+
     public String getProgressStatus(long id) {
+        if (paused) return LocaleController.getString(R.string.BygramReviewPaused);
         if (floodWaitUntil > SystemClock.elapsedRealtime()) {
-            return LocaleController.getString(R.string.BygramYearRateLimited);
+            return LocaleController.getString(R.string.BygramYearRateLimited) + " · " +
+                    android.text.format.DateFormat.getTimeFormat(ApplicationLoader.applicationContext)
+                            .format(new java.util.Date(System.currentTimeMillis() + floodWaitUntil - SystemClock.elapsedRealtime()));
         }
         if (scanningDialogId != 0 && (id == selfId || id == scanningDialogId)) {
             String name = BygramChatPrivacy.hidesNotification(currentAccount, scanningDialogId)
@@ -527,7 +558,9 @@ public final class BygramYearReview extends BaseController implements Notificati
         });
     }
 
-    public AccountReview getAccountReview() {
+    public AccountReview getAccountReview() { return getAccountReview(false); }
+
+    public AccountReview getAccountReview(boolean excludePrivate) {
         if (!ready) return null;
         Totals sent = new Totals();
         long giftsReceived = 0;
@@ -535,6 +568,7 @@ public final class BygramYearReview extends BaseController implements Notificati
         for (Conversation conversation : conversations.values()) {
             Review review = conversation.review;
             if (!conversation.listed || review == null) continue;
+            if (excludePrivate && BygramChatPrivacy.hidesNotification(currentAccount, conversation.id)) continue;
             sent.add(review.sent());
             if (conversation.id != selfId) giftsReceived += review.received().gifts;
             TLRPC.User user = DialogObject.isUserDialog(conversation.id) ? getMessagesController().getUser(conversation.id) : null;
@@ -576,7 +610,8 @@ public final class BygramYearReview extends BaseController implements Notificati
     private void schedule(long delay) {
         if (!foreground || busy || closed || !accountReviewOpen && priorityId == 0) return;
         long now = SystemClock.elapsedRealtime();
-        long at = Math.max(now + delay, floodWaitUntil);
+        if (paused) return;
+        long at = Math.max(now + (delay == PAGE_DELAY ? pageInterval : delay), floodWaitUntil);
         if (scheduledAt <= at) return;
         AndroidUtilities.cancelRunOnUIThread(nextPage);
         scheduledAt = at;
@@ -601,11 +636,20 @@ public final class BygramYearReview extends BaseController implements Notificati
             busy = false;
             if (error != null && error.code == 420) {
                 int seconds = Utilities.parseInt(error.text);
-                floodWaitUntil = SystemClock.elapsedRealtime() + Math.max(2, seconds) * 1000L;
+                long elapsed = SystemClock.elapsedRealtime();
+                long wait = Math.max(2, seconds) * 1000L;
+                floodWaitUntil = elapsed + wait;
+                pageInterval = Math.min(8000, pageInterval * 2);
+                sharedReviews.edit().putLong("limit_ms", wait).putLong("limit_elapsed", elapsed)
+                        .putLong("limit_wall", System.currentTimeMillis()).putLong("interval", pageInterval).apply();
                 FileLog.d("BYgram year review paused by Telegram for " + Math.max(2, seconds) + "s");
                 publish();
                 schedule(PAGE_DELAY);
                 return;
+            }
+            if (error == null && pageInterval > PAGE_DELAY) {
+                pageInterval = Math.max(PAGE_DELAY, pageInterval - 50);
+                if (pageInterval == PAGE_DELAY) sharedReviews.edit().remove("interval").apply();
             }
             callback.run(response, error);
         }), ConnectionsManager.RequestFlagFailOnServerErrors);
@@ -614,13 +658,14 @@ public final class BygramYearReview extends BaseController implements Notificati
 
     private void runNext() {
         scheduledAt = Long.MAX_VALUE;
-        if (!foreground || busy || closed) return;
+        if (paused || !foreground || busy || closed) return;
         long now = SystemClock.elapsedRealtime();
         if (now < floodWaitUntil) {
             schedule(0);
             return;
         }
         if (floodWaitUntil != 0) {
+            sharedReviews.edit().remove("limit_ms").remove("limit_elapsed").remove("limit_wall").apply();
             floodWaitUntil = 0;
             publish();
         }

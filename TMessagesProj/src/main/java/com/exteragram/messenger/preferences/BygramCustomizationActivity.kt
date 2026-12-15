@@ -45,15 +45,22 @@ class BygramCustomizationActivity(private val page: Int = 0) : BasePreferencesAc
 
     override fun wrapSettingsText() = true
 
+    private var revision: String? = null
+
     override fun onResume() {
         super.onResume()
-        if (page == 2 && !checkedPublicBackground) {
-            checkedPublicBackground = true
-            saving = true
-            BygramProfileBackground.restoreExisting(userId) {
-                saving = false
-                if (fragmentView != null) refreshPreferenceItems()
-            }
+        if (page == 2 && !saving && (!checkedPublicBackground || revision == null)) checkPublication()
+    }
+
+    private fun checkPublication() {
+        checkedPublicBackground = true
+        saving = true
+        revision = null
+        if (fragmentView != null) refreshPreferenceItems()
+        BygramProfileBackground.restoreExisting(userId) {
+            revision = it
+            saving = false
+            if (fragmentView != null) refreshPreferenceItems()
         }
     }
 
@@ -82,13 +89,20 @@ class BygramCustomizationActivity(private val page: Int = 0) : BasePreferencesAc
             }
             2 -> {
                 items.add(UItem.asHeader(getString(R.string.BygramProfileBackgroundSection)))
-                items.add(UItem.asButton(1, R.drawable.msg_gallery, getString(R.string.BygramProfileBackgroundChoose)))
-                if (BygramProfileBackground.hasLocal(userId)) items.add(UItem.asButton(2, getString(R.string.Delete)))
+                when {
+                    saving -> items.add(UItem.asShadow(getString(R.string.Loading)))
+                    revision == null -> items.add(UItem.asButton(6, getString(R.string.BygramRetryPublication)))
+                    else -> {
+                        if (!revision.isNullOrEmpty()) items.add(UItem.asButton(7, getString(R.string.BygramUnpublish)))
+                        items.add(UItem.asButton(1, R.drawable.msg_gallery, getString(R.string.BygramProfileBackgroundChoose)))
+                    }
+                }
+                if (!saving && revision != null && BygramProfileBackground.hasLocal(userId)) items.add(UItem.asButton(2, getString(R.string.Delete)))
                 items.add(UItem.asShadow())
                 items.add(UItem.asHeader(getString(R.string.Appearance)))
-                items.add(UItem.asCheck(3, getString(R.string.BygramProfileBackgroundPrivate)).setChecked(BygramProfileBackground.isPrivate(userId)))
+                if (!saving && revision != null) items.add(UItem.asCheck(3, getString(R.string.BygramProfileBackgroundPrivate)).setChecked(revision == "" && BygramProfileBackground.isPrivate(userId)))
                 items.add(UItem.asCheck(4, getString(R.string.BygramProfileBackgroundOthers)).setChecked(BygramProfileBackground.showOthers(userId)))
-                items.add(UItem.asCheck(5, getString(R.string.BygramProfileBackgroundStretch)).setChecked(BygramProfileBackground.isStretched(userId)))
+                if (!saving && revision != null && (revision == "" || BygramProfileBackground.hasLocal(userId) && !BygramProfileBackground.isPrivate(userId))) items.add(UItem.asCheck(5, getString(R.string.BygramProfileBackgroundStretch)).setChecked(BygramProfileBackground.isStretched(userId)))
             }
         }
         items.add(UItem.asShadow())
@@ -107,10 +121,12 @@ class BygramCustomizationActivity(private val page: Int = 0) : BasePreferencesAc
                     parentActivity?.window?.decorView?.invalidate()
                 }
             }
-            2 -> if (!saving) when (item.id) {
+            2 -> if (!saving || item.id == 4) when (item.id) {
+                6 -> checkPublication()
+                7 -> save(null, privateBackground = true)
                 1 -> startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 8105)
                 2 -> save(null, true)
-                3 -> save(null, privateBackground = !BygramProfileBackground.isPrivate(userId))
+                3 -> save(null, privateBackground = !revision.isNullOrEmpty() || !BygramProfileBackground.isPrivate(userId))
                 4 -> {
                     BygramProfileBackground.setShowOthers(currentAccount, !BygramProfileBackground.showOthers(userId))
                     refreshPreferenceItems()
@@ -129,11 +145,13 @@ class BygramCustomizationActivity(private val page: Int = 0) : BasePreferencesAc
                      privateBackground: Boolean = BygramProfileBackground.isPrivate(userId),
                      stretch: Boolean = BygramProfileBackground.isStretched(userId)) {
         if (saving || userId <= 0) return
+        val expected = revision ?: return
         saving = true
-        BygramProfileBackground.save(userId, uri, remove, privateBackground, stretch) { success, loginUrl ->
+        refreshPreferenceItems()
+        BygramProfileBackground.save(userId, uri, remove, privateBackground, stretch, expected) { success, loginUrl ->
             saving = false
             if (fragmentView == null || parentActivity == null) return@save
-            refreshPreferenceItems()
+            checkPublication()
             if (!success) showDialog(AlertDialog.Builder(context)
                 .setMessage(getString(if (loginUrl == null) R.string.BygramProfileBackgroundError else R.string.BygramProfileBackgroundLogin))
                 .setPositiveButton(getString(R.string.OK)) { _, _ ->

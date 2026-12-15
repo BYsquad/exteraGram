@@ -105,13 +105,16 @@ public final class BygramPrivateChatsActivity extends BasePreferencesActivity {
                 .setTitle(title).setView(dialogInputContainer(input))
                 .setNegativeButton(getString(R.string.Cancel), null)
                 .setPositiveButton(getString(R.string.OK), (dialog, which) -> {
-                    if (BygramChatPrivacy.verifyPin(account, input.getText().toString())) {
-                        parent.presentFragment(page);
-                    } else {
-                        new org.telegram.ui.ActionBar.AlertDialog.Builder(parent.getContext())
-                                .setMessage(getString(R.string.BygramPrivacyError))
-                                .setPositiveButton(getString(R.string.OK), null).show();
-                    }
+                    BygramChatPrivacy.verifyAsync(account, 0, input.getText().toString(), valid -> {
+                        if (parent.getParentActivity() == null || parent.getCurrentAccount() != account) return;
+                        if (valid) {
+                            parent.presentFragment(page);
+                        } else {
+                            new org.telegram.ui.ActionBar.AlertDialog.Builder(parent.getContext())
+                                    .setMessage(getString(R.string.BygramPrivacyError))
+                                    .setPositiveButton(getString(R.string.OK), null).show();
+                        }
+                    });
                 }).create());
     }
 
@@ -161,12 +164,15 @@ public final class BygramPrivateChatsActivity extends BasePreferencesActivity {
                     refreshPreferenceItems();
                 } else {
                     askSecret(getString(R.string.BygramChatPassword), false, password -> {
-                        if (!BygramChatPrivacy.verifyPassword(currentAccount, id, password)) {
-                            privacyError();
-                            return;
-                        }
-                        BygramChatPrivacy.removePassword(currentAccount, id);
-                        refreshPreferenceItems();
+                        BygramChatPrivacy.verifyAsync(currentAccount, id, password, valid -> {
+                            if (getParentActivity() == null) return;
+                            if (!valid) {
+                                privacyError();
+                                return;
+                            }
+                            BygramChatPrivacy.removePassword(currentAccount, id);
+                            refreshPreferenceItems();
+                        });
                     });
                 }
             }));
@@ -185,8 +191,10 @@ public final class BygramPrivateChatsActivity extends BasePreferencesActivity {
         if (item.id == 1 && hidden) {
             if (BygramChatPrivacy.hasPin(currentAccount)) {
                 askSecret(getString(R.string.BygramHiddenPin), true, old -> {
-                    if (BygramChatPrivacy.verifyPin(currentAccount, old)) setPin();
-                    else privacyError();
+                    BygramChatPrivacy.verifyAsync(currentAccount, 0, old, valid -> {
+                        if (getParentActivity() == null) return;
+                        if (valid) setPin(); else privacyError();
+                    });
                 });
             } else setPin();
             return;
@@ -205,7 +213,7 @@ public final class BygramPrivateChatsActivity extends BasePreferencesActivity {
         BygramPeerPickerActivity picker = new BygramPeerPickerActivity(hidden, ids -> {
             if (hidden) {
                 if (!BygramChatPrivacy.hasPin(currentAccount)) return;
-                for (long id : ids) BygramChatPrivacy.setHidden(currentAccount, id, true);
+                BygramChatPrivacy.setHidden(currentAccount, ids, true);
                 refreshPreferenceItems();
             } else {
                 setPassword(ids.get(0));
@@ -228,17 +236,18 @@ public final class BygramPrivateChatsActivity extends BasePreferencesActivity {
     private void setPin(Runnable onSuccess) {
         askSecret(getString(R.string.BygramSetPin), true, pin -> {
             if (!pin.matches("[0-9]{4,}")) { privacyError(); return; }
-            BygramChatPrivacy.setPin(currentAccount, pin);
-            refreshPreferenceItems();
-            if (onSuccess != null) AndroidUtilities.runOnUIThread(onSuccess);
+            BygramChatPrivacy.saveAsync(currentAccount, 0, pin, () -> {
+                if (getParentActivity() == null) return;
+                refreshPreferenceItems();
+                if (onSuccess != null) onSuccess.run();
+            });
         });
     }
 
     private void setPassword(long id) {
         askSecret(getString(R.string.BygramChatPassword), false, password -> {
             if (password.length() < 4) { privacyError(); return; }
-            BygramChatPrivacy.setPassword(currentAccount, id, password);
-            refreshPreferenceItems();
+            BygramChatPrivacy.saveAsync(currentAccount, id, password, this::refreshPreferenceItems);
         });
     }
 

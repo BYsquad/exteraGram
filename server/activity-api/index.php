@@ -217,16 +217,17 @@ if (str_starts_with($action, 'profile_views_')) {
         $insert->execute([$name, $username, $userId, $ownerId]);
         jsonResponse(['ok' => true, 'recorded' => $insert->rowCount() === 1]);
     }
-    if ($action === 'profile_views_seen') {
+    if ($action === 'profile_views_seen' || $action === 'profile_views_ack') {
         if (array_key_exists('visit_ids', $request)) {
             $ids = $request['visit_ids'];
             if (!is_array($ids) || !array_is_list($ids) || count($ids) > 100
                 || array_filter($ids, static fn($id): bool => !is_int($id) || $id <= 0)) {
                 jsonResponse(['ok' => false], 400);
             }
-            markProfileVisits($pdo, $userId, $ids, 'seen_at');
+            markProfileVisits($pdo, $userId, $ids, $action === 'profile_views_ack' ? 'notified_at' : 'seen_at');
             jsonResponse(['ok' => true]);
         }
+        if ($action === 'profile_views_ack') jsonResponse(['ok' => false], 400);
         $viewerId = filter_var($request['viewer_id'] ?? null, FILTER_VALIDATE_INT);
         if (!$viewerId || $viewerId < 1) jsonResponse(['ok' => false], 400);
         $pdo->prepare('UPDATE profile_views SET seen_at=UTC_TIMESTAMP() WHERE owner_id=? AND viewer_id=? AND seen_at IS NULL')->execute([$userId, $viewerId]);
@@ -249,7 +250,7 @@ if (str_starts_with($action, 'profile_views_')) {
             $view['avatar_url'] = "https://byxarek.site/TEST-PROJECT/BYgram/api/avatar.php?owner=$userId&viewer=$viewerId&expires=$expires&sig=$signature";
         }
         unset($view);
-        if ($action === 'profile_views_poll') {
+        if ($action === 'profile_views_poll' && ($request['defer_notify'] ?? false) !== true) {
             markProfileVisits($pdo, $userId, array_column($views, 'visit_id'), 'notified_at');
             $views = array_values(array_column(array_reverse($views), null, 'viewer_id'));
         }
@@ -295,13 +296,34 @@ if ($action === 'profile_background_put') {
     requireAccountSession($userId);
     rateLimit($pdo, 'profile_background:' . $userId, 6);
     if ($request['image'] === '') {
-        $pdo->prepare('DELETE FROM profile_backgrounds WHERE telegram_id=?')->execute([$userId]);
+        if (isset($request['expected_revision'])) {
+            $pdo->beginTransaction();
+            $existing = $pdo->prepare('SELECT revision FROM profile_backgrounds WHERE telegram_id=? FOR UPDATE');
+            $existing->execute([$userId]);
+            $current = $existing->fetchColumn();
+            if ($current !== false && $current !== $request['expected_revision']) {
+                $pdo->rollBack();
+                jsonResponse(['ok' => false, 'conflict' => true], 409);
+            }
+            $pdo->prepare('DELETE FROM profile_backgrounds WHERE telegram_id=?')->execute([$userId]);
+            $pdo->commit();
+        } else {
+            $pdo->prepare('DELETE FROM profile_backgrounds WHERE telegram_id=?')->execute([$userId]);
+        }
         jsonResponse(['ok' => true]);
     }
     require __DIR__ . '/profile-background-validation.php';
     try { [$data, $mime, $revision] = profileBackgroundImage($request['image']); }
     catch (InvalidArgumentException) { jsonResponse(['ok' => false, 'invalid_image' => true], 422); }
     $pdo->beginTransaction();
+    if (isset($request['expected_revision'])) {
+        $existing = $pdo->prepare('SELECT revision FROM profile_backgrounds WHERE telegram_id=? FOR UPDATE');
+        $existing->execute([$userId]);
+        if (($existing->fetchColumn() ?: '') !== $request['expected_revision']) {
+            $pdo->rollBack();
+            jsonResponse(['ok' => false, 'conflict' => true], 409);
+        }
+    }
     if (is_bool($request['full_profile'] ?? null)) {
         saveAppSetting('profile_background_full:' . $userId, $request['full_profile'] ? '1' : '0');
     }

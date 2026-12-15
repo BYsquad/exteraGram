@@ -34,6 +34,22 @@ final class BygramNetwork {
     private static final OkHttpClient NO_REDIRECTS = CLIENT.newBuilder()
             .followRedirects(false).followSslRedirects(false).build();
 
+    private static volatile long nextBackgroundAttempt;
+    private static int failures;
+
+    private static synchronized void unavailable() {
+        long now = SystemClock.elapsedRealtime();
+        if (now < nextBackgroundAttempt) return;
+        failures = Math.min(7, failures + 1);
+        nextBackgroundAttempt = now + (1000L << failures) + java.util.concurrent.ThreadLocalRandom.current().nextInt(1000);
+        FileLog.w("BYgram API DNS unavailable, retry level=" + failures);
+    }
+
+    private static synchronized void reachable() {
+        failures = 0;
+        nextBackgroundAttempt = 0;
+    }
+
     interface Task<T> {
         T run(long remainingMs) throws Exception;
     }
@@ -74,7 +90,15 @@ final class BygramNetwork {
         if (!credential.isEmpty()) request.header("Authorization", "Bearer " + credential);
         var call = (followRedirects ? CLIENT : NO_REDIRECTS).newCall(request.build());
         call.timeout().timeout(remainingMs, TimeUnit.MILLISECONDS);
+        String action = data.optString("action");
+        boolean background = switch (action) {
+            case "activities", "activity_get", "profile_views_poll", "profile_views_summary", "statistics_set",
+                    "flame_list", "chat_year_review", "badges", "update" -> true;
+            default -> false;
+        };
+        if (background && SystemClock.elapsedRealtime() < nextBackgroundAttempt) return null;
         try (Response response = call.execute()) {
+            reachable();
             InputStream input = response.body().byteStream();
             byte[] buffer = new byte[8192];
             java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream();
@@ -83,8 +107,23 @@ final class BygramNetwork {
                 if (body.size() + count > responseLimit) throw new IOException("BYgram response exceeds limit");
                 body.write(buffer, 0, count);
             }
-            return new JsonResponse(response.code(), body.size() == 0 ? null
-                    : new JSONObject(body.toString(java.nio.charset.StandardCharsets.UTF_8.name())));
+            JSONObject parsed = null;
+            if (body.size() != 0) {
+                try {
+                    parsed = new JSONObject(body.toString(java.nio.charset.StandardCharsets.UTF_8.name()));
+                } catch (org.json.JSONException invalid) {
+                    FileLog.w("BYgram invalid JSON http=" + response.code());
+                }
+            } else {
+                FileLog.w("BYgram empty response http=" + response.code());
+            }
+            return new JsonResponse(response.code(), parsed);
+        } catch (java.net.UnknownHostException unavailable) {
+            unavailable();
+            return null;
+        } catch (java.io.InterruptedIOException timeout) {
+            FileLog.w("BYgram API timeout");
+            return null;
         }
     }
 

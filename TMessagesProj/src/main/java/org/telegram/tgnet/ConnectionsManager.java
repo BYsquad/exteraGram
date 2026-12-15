@@ -546,6 +546,8 @@ public class ConnectionsManager extends BaseController {
             final boolean bygramReadOnAction = bygramUserId != 0 && BygramGhostMode.shouldReadOnActions(currentAccount);
             final BygramGhostMode.SentMessage bygramSent = bygramReadOnAction ? BygramGhostMode.sentMessage(object) : null;
             final int bygramEncryptedChatId = bygramReadOnAction ? BygramGhostMode.sentEncryptedChat(object) : 0;
+            final var actionRead = bygramSent == null && bygramEncryptedChatId == 0 ? null
+                    : getMessagesController().captureActionRead(bygramSent, bygramEncryptedChatId, bygramUserId);
 
             NativeByteBuffer buffer = new NativeByteBuffer(object.getObjectSize());
             object.serializeToStream(buffer);
@@ -628,10 +630,7 @@ public class ConnectionsManager extends BaseController {
                         }
                         if (serverAccepted && getUserConfig().getClientUserId() == bygramUserId) {
                             if (bygramAutoOffline) scheduleBygramOffline(bygramUserId);
-                            if (bygramSent != null) getMessagesController().markDialogAsReadAfterSend(bygramSent, bygramUserId);
-                            if (bygramEncryptedChatId != 0 && encryptedMessageAccepted) {
-                                getMessagesController().markEncryptedDialogAsReadAfterSend(bygramEncryptedChatId, bygramUserId);
-                            }
+                            if (actionRead != null && (bygramEncryptedChatId == 0 || encryptedMessageAccepted)) actionRead.accepted();
                         }
                         if (finalResponse != null) {
                             finalResponse.freeResources();
@@ -965,6 +964,8 @@ public class ConnectionsManager extends BaseController {
         }
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger unmatchedRpcResults = new java.util.concurrent.atomic.AtomicInteger();
+
     @Keep
     public static void onUnparsedMessageReceived(long address, final int currentAccount, long messageId) {
         try {
@@ -972,6 +973,16 @@ public class ConnectionsManager extends BaseController {
             buff.setDataSourceType(TLDataSourceType.NETWORK);
             buff.reused = true;
             int constructor = buff.readInt32(true);
+            // Native dispatch may forward an unmatched RPC envelope. It is not an Updates object.
+            if (constructor == 0xf35c6d01) {
+                long requestId = buff.readInt64(false);
+                int count = unmatchedRpcResults.incrementAndGet();
+                if (BuildVars.LOGS_ENABLED && (count & (count - 1)) == 0) {
+                    FileLog.d("Unmatched rpc_result count=" + count + " account=" + currentAccount
+                            + " request=" + Long.toHexString(requestId));
+                }
+                return;
+            }
             final TLRPC.Updates message = TLRPC.Updates.TLdeserialize(buff, constructor, true);
             FileLog.dumpUnparsedMessage(message, messageId, currentAccount);
             if (message != null) {

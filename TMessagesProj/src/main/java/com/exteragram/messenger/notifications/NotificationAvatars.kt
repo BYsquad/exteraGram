@@ -34,7 +34,7 @@ object NotificationAvatars {
             return
         }
 
-        if (peer == null) {
+        if (peer == null || org.telegram.ui.ActionBar.Theme.avatar_backgroundPaint == null) {
             return
         }
 

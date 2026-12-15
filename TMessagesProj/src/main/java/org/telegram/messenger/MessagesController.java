@@ -14998,7 +14998,7 @@ public class MessagesController extends BaseController implements NotificationCe
             });
         } else {
             TLRPC.EncryptedChat chat = getEncryptedChat(DialogObject.getEncryptedChatId(task.dialogId));
-            if (chat.auth_key != null && chat.auth_key.length > 1 && chat instanceof TLRPC.TL_encryptedChat) {
+            if (chat instanceof TLRPC.TL_encryptedChat && chat.auth_key != null && chat.auth_key.length > 1) {
                 TLRPC.TL_messages_readEncryptedHistory req = new TLRPC.TL_messages_readEncryptedHistory();
                 req.peer = new TLRPC.TL_inputEncryptedChat();
                 req.peer.chat_id = chat.id;
@@ -15093,6 +15093,9 @@ public class MessagesController extends BaseController implements NotificationCe
     private void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount, boolean bygramAllowed) {
         final boolean blockReadReceipt = !bygramAllowed && BygramGhostMode.shouldBlockReadReceipts(currentAccount);
         boolean createReadTask;
+        // The DB computes the remaining unread count after applying the bounded receipt.
+        java.util.concurrent.atomic.AtomicInteger remaining = bygramAllowed && threadId == 0
+                ? new java.util.concurrent.atomic.AtomicInteger(-1) : null;
 
         if (threadId != 0) {
             createReadTask = maxPositiveId != Integer.MAX_VALUE;
@@ -15107,12 +15110,14 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 dialogs_read_inbox_max.put(dialogId, Math.max(value, maxPositiveId));
 
-                getMessagesStorage().processPendingRead(dialogId, maxPositiveId, maxNegativeId, scheduledCount);
+                getMessagesStorage().processPendingRead(dialogId, maxPositiveId, maxNegativeId, scheduledCount, remaining);
                 getMessagesStorage().getStorageQueue().postRunnable(() -> AndroidUtilities.runOnUIThread(() -> {
                     TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
                     if (dialog != null) {
                         int prevCount = dialog.unread_count;
-                        if (countDiff == 0 || maxPositiveId >= dialog.top_message) {
+                        if (remaining != null && remaining.get() >= 0) {
+                            dialog.unread_count = remaining.get();
+                        } else if (countDiff == 0 || maxPositiveId >= dialog.top_message) {
                             dialog.unread_count = 0;
                         } else {
                             dialog.unread_count = Math.max(dialog.unread_count - countDiff, 0);
@@ -15143,7 +15148,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (!popup) {
                         getNotificationsController().processReadMessages(null, dialogId, 0, maxPositiveId, false);
                         LongSparseIntArray dialogsToUpdate = new LongSparseIntArray(1);
-                        dialogsToUpdate.put(dialogId, 0);
+                        dialogsToUpdate.put(dialogId, remaining == null ? 0 : Math.max(0, remaining.get()));
                         getNotificationsController().processDialogsUpdateRead(dialogsToUpdate);
                     } else {
                         getNotificationsController().processReadMessages(null, dialogId, 0, maxPositiveId, true);
@@ -15161,13 +15166,15 @@ public class MessagesController extends BaseController implements NotificationCe
                 createReadTask = true;
 
                 TLRPC.EncryptedChat chat = getEncryptedChat(DialogObject.getEncryptedChatId(dialogId));
-                getMessagesStorage().processPendingRead(dialogId, maxPositiveId, maxNegativeId, scheduledCount);
+                getMessagesStorage().processPendingRead(dialogId, maxPositiveId, maxNegativeId, scheduledCount, remaining);
                 getMessagesStorage().getStorageQueue().postRunnable(() -> AndroidUtilities.runOnUIThread(() -> {
                     getNotificationsController().processReadMessages(null, dialogId, maxDate, 0, popup);
                     TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
                     if (dialog != null) {
                         int prevCount = dialog.unread_count;
-                        if (countDiff == 0 || maxNegativeId <= dialog.top_message) {
+                        if (remaining != null && remaining.get() >= 0) {
+                            dialog.unread_count = remaining.get();
+                        } else if (countDiff == 0 || maxNegativeId <= dialog.top_message) {
                             dialog.unread_count = 0;
                         } else {
                             dialog.unread_count = Math.max(dialog.unread_count - countDiff, 0);
@@ -15195,7 +15202,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_READ_DIALOG_MESSAGE);
                     }
                     LongSparseIntArray dialogsToUpdate = new LongSparseIntArray(1);
-                    dialogsToUpdate.put(dialogId, 0);
+                    dialogsToUpdate.put(dialogId, remaining == null ? 0 : Math.max(0, remaining.get()));
                     getNotificationsController().processDialogsUpdateRead(dialogsToUpdate);
                 }));
 
@@ -15258,21 +15265,45 @@ public class MessagesController extends BaseController implements NotificationCe
         markDialogAsRead(dialogId, maxId, maxId, maxDate, false, 0, 0, true, 0, true);
     }
 
-    public void markEncryptedDialogAsReadAfterSend(int chatId, long userId) {
-        AndroidUtilities.runOnUIThread(() -> {
-            if (!BygramGhostMode.shouldReadOnActions(currentAccount) || getUserConfig().getClientUserId() != userId) return;
-            long dialogId = DialogObject.makeEncryptedDialogId(chatId);
-            TLRPC.Dialog dialog = getDialog(dialogId);
-            if (dialog != null && dialog.top_message != 0 && dialog.last_message_date > 0) {
-                markDialogAsReadExplicitly(dialogId, dialog.top_message, dialog.last_message_date);
-            }
-        });
+    // The storage read is queued before the network write. Both completions rendezvous on UI.
+    public final class PendingActionRead {
+        private final long owner, dialogId, topic;
+        private boolean accepted, captured;
+        private int limit, date;
+
+        private PendingActionRead(long owner, long dialogId, long topic) {
+            this.owner = owner;
+            this.dialogId = dialogId;
+            this.topic = topic;
+            getMessagesStorage().snapshotActionRead(dialogId, topic, (mid, timestamp) -> {
+                limit = mid;
+                date = timestamp;
+                captured = true;
+                applyIfReady();
+            });
+        }
+
+        public void accepted() {
+            AndroidUtilities.runOnUIThread(() -> {
+                accepted = true;
+                applyIfReady();
+            });
+        }
+
+        private void applyIfReady() {
+            if (!accepted || !captured || limit == 0 || getUserConfig().getClientUserId() != owner
+                    || !BygramGhostMode.shouldReadOnActions(currentAccount)) return;
+            boolean encrypted = DialogObject.isEncryptedDialog(dialogId);
+            if (encrypted && date <= 0 || !encrypted && limit < 0) return;
+            markDialogAsRead(dialogId, limit, limit, date, false, topic, 0, true, 0, true);
+        }
     }
 
-    public void markDialogAsReadAfterSend(BygramGhostMode.SentMessage sent, long userId) {
-        if (!BygramGhostMode.shouldReadOnActions(currentAccount) || sent.scheduledAt() != 0 || sent.peer() == null) return;
+    public PendingActionRead captureActionRead(BygramGhostMode.SentMessage sent, int encryptedId, long userId) {
+        if (encryptedId != 0) return new PendingActionRead(userId, DialogObject.makeEncryptedDialogId(encryptedId), 0);
+        if (sent == null || sent.scheduledAt() != 0 || sent.peer() == null) return null;
         long dialogId = DialogObject.getPeerDialogId(sent.peer());
-        if (dialogId == 0 || dialogId == userId) return;
+        if (dialogId == 0 || dialogId == userId) return null;
         TLRPC.InputReplyTo reply = sent.replyTo();
         long topic = sent.topicId();
         if (reply instanceof TLRPC.TL_inputReplyToMessage) {
@@ -15283,12 +15314,8 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
         final long topicId = topic == 0 && isForum(dialogId) ? 1 : topic;
-        if (topicId == 0 && isMonoForum(dialogId)) return;
-        getMessagesStorage().getDialogMaxMessageId(dialogId, topicId, maxId -> {
-            if (getUserConfig().getClientUserId() == userId) {
-                markDialogAsReadByAction(dialogId, maxId, topicId);
-            }
-        });
+        if (topicId == 0 && isMonoForum(dialogId)) return null;
+        return new PendingActionRead(userId, dialogId, topicId);
     }
 
     public void fetchCommunityPendingJoinRequests(long communityId, String nextOffset,
@@ -22342,7 +22369,6 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markReactionsAsRead(long dialogId, long topicId) {
-        boolean blockReadReceipt = BygramGhostMode.shouldBlockReadReceipts(currentAccount);
         if (topicId == 0) {
             TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
             if (dialog != null) {
@@ -22355,10 +22381,6 @@ public class MessagesController extends BaseController implements NotificationCe
             topicsController.markAllReactionsAsRead(-dialogId, topicId);
         }
         getMessagesStorage().updateUnreadReactionsCount(dialogId, topicId, 0);
-        if (blockReadReceipt) {
-            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_REACTIONS_READ);
-            return;
-        }
         TLRPC.TL_messages_readReactions req = new TLRPC.TL_messages_readReactions();
         req.peer = getInputPeer(dialogId);
 

@@ -61,7 +61,9 @@ class BygramProfileViewsPreferencesActivity : BasePreferencesActivity() {
             }, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f))
         }
 
+        var unseenId = 0L
         fun bind(visit: Visit) {
+            unseenId = if (visit.isNew) visit.visitId else 0L
             setBackgroundColor(if (visit.isNew) ColorUtils.setAlphaComponent(
                 Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider), 28) else 0)
             name.text = visit.name.ifEmpty { visit.id.toString() }
@@ -103,19 +105,43 @@ class BygramProfileViewsPreferencesActivity : BasePreferencesActivity() {
 
     override fun getTitle(): String = getString(R.string.BygramProfileViews)
 
+    private val seen = linkedSetOf<Long>()
+    private val visibleBounds = android.graphics.Rect()
+    private val observeVisible = android.view.ViewTreeObserver.OnPreDrawListener {
+        if (visible) {
+            for (i in 0 until listView.childCount) {
+                val cell = listView.getChildAt(i) as? VisitCell ?: continue
+                if (cell.unseenId > 0 && cell.isShown && cell.getLocalVisibleRect(visibleBounds)
+                    && visibleBounds.height() >= cell.height / 2) seen.add(cell.unseenId)
+            }
+        }
+        true
+    }
+
+    private fun sendSeen(ids: List<Long>, owner: Long, attempt: Int = 0) {
+        if (userConfig.clientUserId != owner || owner == 0L) return
+        val request = JSONObject().put("action", "profile_views_seen").put("visit_ids", JSONArray(ids))
+        BygramAccountService.profileViewsRequest(currentAccount, request) { response, _ ->
+            if (response?.optBoolean("ok") != true && attempt < 3) {
+                org.telegram.messenger.AndroidUtilities.runOnUIThread({
+                    sendSeen(ids, owner, attempt + 1)
+                }, 2000L shl attempt)
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         visible = true
+        listView.viewTreeObserver.addOnPreDrawListener(observeVisible)
         loadVisits()
     }
 
     override fun onPause() {
         visible = false
-        val seen = visits.filter { it.isNew && it.visitId > 0 }.map { it.visitId }
-        if (seen.isNotEmpty()) {
-            val request = JSONObject().put("action", "profile_views_seen").put("visit_ids", JSONArray(seen))
-            BygramAccountService.profileViewsRequest(currentAccount, request) { _, _ -> }
-        }
+        if (listView.viewTreeObserver.isAlive) listView.viewTreeObserver.removeOnPreDrawListener(observeVisible)
+        seen.chunked(100).forEach { sendSeen(it, userConfig.clientUserId) }
+        seen.clear()
         super.onPause()
     }
 

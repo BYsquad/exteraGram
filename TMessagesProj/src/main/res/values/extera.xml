@@ -1469,6 +1469,12 @@
     <string name="BygramUpdateAvailable">A BYgram update is available</string>
     <string name="BygramDownloadUpdate">Download</string>
     <string name="BygramUpdateCurrent">You have the latest version</string>
+    <string name="BygramUpdateDownloading">Downloading BYgram…</string>
+    <string name="BygramUpdateVerifying">Verifying update…</string>
+    <string name="BygramUpdateNetworkError">Could not download the update. Check your connection and free storage.</string>
+    <string name="BygramUpdateInvalid">Update verification failed. The APK was discarded.</string>
+    <string name="BygramUpdatePermission">Allow BYgram to install apps and try again.</string>
+    <string name="BygramUpdateInstallerError">Could not open the Android installer.</string>
     <string name="BygramUpdateFailed">Unable to check for BYgram updates</string>
     <string name="BygramLocalChatFolderInfo">This folder is stored on this device.</string>
     <string name="BygramGhostMode">Ghost Mode</string>
@@ -1498,12 +1504,12 @@
     <string name="BygramOnlyDeletedMessages">Only saved deleted messages</string>
     <string name="BygramSaveEdits">Save edit history</string>
     <string name="BygramSaveOwnDeleted">Keep my messages when I delete them</string>
-    <string name="BygramClearSpyData">Clear edit, read, and online history</string>
+    <string name="BygramClearSpyData">Clear edits and timestamps</string>
     <string name="BygramSaveDeleted">Save deleted and disappearing messages</string>
     <string name="BygramSpyMode">Spy</string>
     <string name="BygramClearSpyDataConfirm">Delete local edit history, read dates, and observed online times?</string>
     <string name="BygramSaveLastOnline">Save last online</string>
-    <string name="BygramSaveReadDateInfo">Stores one local read date for each message range read by the same update.</string>
+    <string name="BygramSaveReadDateInfo">Stores one local read date for each message range read by the same update. Up to 256 ranges per chat for up to 90 days.</string>
     <string name="BygramEditHistory">Edit history</string>
     <string name="BygramSaveLastOnlineInfo">Keeps the latest observed online time for users with hidden last seen. The time is approximate.</string>
     <string name="BygramNoEditHistory">No saved edits</string>
@@ -1583,6 +1589,7 @@
     <string name="BygramSpyChatDeleted">Chat with %1$s was deleted</string>
     <string name="BygramSpyChatDeletedAt">Chat deleted %1$s</string>
     <string name="BygramFlameLostInChat">The flame streak was lost</string>
+    <string name="BygramFlameRecoveryWarning">Yesterday didn’t count. Restore the flame from the chat menu before midnight Moscow time, or the streak will be lost for good.</string>
     <string name="BygramFlameBurnedInChat">The flame went out for good. Start a new streak by chatting again.</string>
     <string name="BygramFlameReminders">Flame reminders</string>
     <string name="BygramFlameReminderText">Don’t let your flame with %1$s go out. Keep it going!</string>
@@ -1666,4 +1673,17 @@
     <string name="BygramFlamePetOutfitChanged">Streak Pet outfit changed by %1$s.</string>
     <string name="BygramSystemNoticeTime">Show time in chat system notices</string>
     <string name="BygramPetGestureHint">Drag to move. Pinch to resize.</string>
+    <string name="BygramIndependentStatus">These settings work independently of Ghost Mode. Tap to configure.</string>
+    <string name="BygramRetryPublication">Publication unknown · Check again</string>
+    <string name="BygramUnpublish">Remove public background</string>
+    <string name="BygramPauseReview">Pause calculation</string>
+    <string name="BygramResumeReview">Resume calculation</string>
+    <string name="BygramReviewPaused">Calculation paused</string>
+    <string name="BygramIncludePrivate">Include private chats in totals and export</string>
+    <string name="BygramExcludePrivate">Exclude private chats from totals and export</string>
+    <string name="BygramExcludeRead">Do not save read dates in…</string>
+    <string name="BygramExcludeOnline">Do not save online status for…</string>
+    <string name="BygramClearArchive">Clear deleted message archive</string>
+    <string name="BygramArchiveConfirm">Permanently remove %1$d archived messages and their local media copies for this account? Media folder size — %2$s.</string>
+    <string name="BygramArchiveResult">Removed %1$d of %2$d messages.</string>
 </resources>

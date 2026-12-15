@@ -1956,6 +1956,15 @@ public class SecretChatHelper extends BaseController {
             AccountFrozenAlert.show(currentAccount);
             return;
         }
+        long owner = getUserConfig().getClientUserId();
+        getMessagesStorage().getStorageQueue().postRunnable(() -> AndroidUtilities.runOnUIThread(() -> {
+            if (owner == 0 || getUserConfig().getClientUserId() != owner || startingSecretChat) return;
+            if (context instanceof android.app.Activity activity && (activity.isFinishing() || activity.isDestroyed())) return;
+            startSecretChatReady(context, user);
+        }));
+    }
+
+    private void startSecretChatReady(Context context, TLRPC.User user) {
         startingSecretChat = true;
         AlertDialog progressDialog = new AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER);
         TLRPC.TL_messages_getDhConfig req = new TLRPC.TL_messages_getDhConfig();
