@@ -1550,6 +1550,9 @@
     <string name="BygramTypingOpenLogin">Sign in with Telegram</string>
     <string name="BygramActivityBot">Chatting with the bot %1$s</string>
     <string name="BygramFlameStatsMessages">Messages in chat history</string>
+    <string name="BygramSentYear">My messages in 2026</string>
+    <string name="BygramSentTotal">My messages of all time</string>
+    <string name="BygramCountSent">Count my messages of all time</string>
     <string name="BygramFlameActiveDays">Flame, %1$d days</string>
     <string name="BygramShareActivityMaster">Share my activity</string>
     <string name="BygramFlamePendingDays">Flame, %1$d days. Both people need to send a message today.</string>
@@ -1673,7 +1676,7 @@
     <string name="BygramFlamePetOutfitChanged">Streak Pet outfit changed by %1$s.</string>
     <string name="BygramSystemNoticeTime">Show time in chat system notices</string>
     <string name="BygramPetGestureHint">Drag to move. Pinch to resize.</string>
-    <string name="BygramIndependentStatus">These settings work independently of Ghost Mode. Tap to configure.</string>
+    <string name="BygramDeleteWithoutSaving">Delete (without saving)</string>
     <string name="BygramRetryPublication">Publication unknown · Check again</string>
     <string name="BygramUnpublish">Remove public background</string>
     <string name="BygramPauseReview">Pause calculation</string>

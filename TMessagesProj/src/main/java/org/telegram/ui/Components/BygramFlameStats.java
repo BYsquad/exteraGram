@@ -25,6 +25,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BygramChatPrivacy;
 import org.telegram.messenger.BygramFlame;
+import org.telegram.messenger.BygramYearReview;
 import org.telegram.messenger.BygramFlameNotices;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
@@ -46,8 +47,8 @@ public final class BygramFlameStats extends BaseFragment {
     private final long dialogId;
     private final int days;
     private final boolean active;
-    private final boolean lost;
-    private final boolean canRestore;
+    private boolean lost;
+    private boolean dormant;
     private final String preferenceKey;
     private final Theme.ResourcesProvider resourcesProvider;
     private ActionBarMenuItem settingsItem;
@@ -67,11 +68,11 @@ public final class BygramFlameStats extends BaseFragment {
     private int nameRequest;
 
     public static void show(BaseFragment fragment, int account, long dialogId, int days,
-                            boolean active, boolean lost, boolean canRestore,
+                            boolean active, boolean lost, boolean dormant,
                             Theme.ResourcesProvider resourcesProvider) {
         if (days <= 0 || dialogId == 0 || fragment.getParentActivity() == null) return;
         Runnable open = () -> fragment.presentFragment(
-                new BygramFlameStats(account, dialogId, days, active, lost, canRestore, resourcesProvider));
+                new BygramFlameStats(account, dialogId, days, active, lost, dormant, resourcesProvider));
         if (fragment instanceof ChatActivity) {
             open.run();
             return;
@@ -112,7 +113,7 @@ public final class BygramFlameStats extends BaseFragment {
                 dialog.setNeutralButton(getString(R.string.BygramFlameStats), (d, which) ->
                         show(fragment, account, dialogId, days > 0 ? days : lostDays,
                                 days > 0 && response.optInt("last_day") == response.optInt("day"),
-                                days <= 0, response.optInt("remaining") > 0, fragment.getResourceProvider()));
+                                days <= 0, response.optInt("remaining", -1) == 0, fragment.getResourceProvider()));
             }
             if (enabled || days > 0) {
                 dialog.setPositiveButton(getString(enabled ? R.string.BygramPetDisable : R.string.BygramPetEnable),
@@ -140,13 +141,13 @@ public final class BygramFlameStats extends BaseFragment {
     }
 
     private BygramFlameStats(int account, long dialogId, int days, boolean active, boolean lost,
-                             boolean canRestore, Theme.ResourcesProvider resourcesProvider) {
+                             boolean dormant, Theme.ResourcesProvider resourcesProvider) {
         currentAccount = account;
         this.dialogId = dialogId;
         this.days = days;
         this.active = active;
         this.lost = lost;
-        this.canRestore = canRestore;
+        this.dormant = dormant;
         petEnabled = dialogId > 0;
         this.resourcesProvider = resourcesProvider;
         preferenceKey = key(account, dialogId);
@@ -225,7 +226,7 @@ public final class BygramFlameStats extends BaseFragment {
                 LayoutHelper.createLinear(-1, -2, 8, 16, 8, 0));
         rows.addView(label(context, LocaleController.formatNumber(days, ','), 52, true),
                 LayoutHelper.createLinear(-1, -2, 8, 0, 8, 0));
-        pet = new BygramFlamePet(context, dialogId < 0, days, active, lost, canRestore, 226, true);
+        pet = new BygramFlamePet(context, dialogId < 0, days, active, lost, dormant, 226, true);
         rows.addView(pet, LayoutHelper.createLinear(-1, Math.max(230, pet.getOutfitHeight())));
 
         int next = BygramFlameArt.nextTransformation(days);
@@ -262,6 +263,8 @@ public final class BygramFlameStats extends BaseFragment {
         messages.setTextAndValue(getString(R.string.Loading), messageLabel, false);
         stats.addView(messages, LayoutHelper.createLinear(-1, -2));
         loadMessageCount(messages, messageLabel);
+        addSentCount(stats, true);
+        addSentCount(stats, false);
         return fragmentView;
     }
 
@@ -294,6 +297,19 @@ public final class BygramFlameStats extends BaseFragment {
     private void applyPet(JSONObject response) {
         petName = response.optString("pet_name");
         petEnabled = dialogId > 0 || response.optBoolean("pet_enabled");
+        // The list badge contains days only. Resolve the pet pose from the full state.
+        boolean lostNow = response.optInt("days") == 0 && response.optInt("lost_days") == days;
+        boolean dormantNow = lostNow && response.optInt("remaining", -1) == 0;
+        if (pet != null && (lostNow || response.optInt("days") == days)
+                && (lost != lostNow || dormant != dormantNow)) {
+            lost = lostNow;
+            dormant = dormantNow;
+            android.view.ViewGroup parent = (android.view.ViewGroup) pet.getParent();
+            int index = parent.indexOfChild(pet);
+            parent.removeView(pet);
+            pet = new BygramFlamePet(parent.getContext(), dialogId < 0, days, active, lost, dormant, 226, true);
+            parent.addView(pet, index, LayoutHelper.createLinear(-1, Math.max(230, pet.getOutfitHeight())));
+        }
         outfit = response.optJSONObject("pet_outfit");
         updatePet();
     }
@@ -388,6 +404,19 @@ public final class BygramFlameStats extends BaseFragment {
                 .setPositiveButton(getString(hidden ? R.string.Show : R.string.Hide),
                         (d, which) -> preferences().edit().putBoolean(hiddenKey, !hidden).apply())
                 .create());
+    }
+
+    private void addSentCount(LinearLayout stats, boolean annual) {
+        TextDetailCell cell = new TextDetailCell(stats.getContext(), resourcesProvider);
+        String label = getString(annual ? R.string.BygramSentYear : R.string.BygramSentTotal);
+        cell.setTextAndValue(getString(R.string.Loading), label, false);
+        stats.addView(cell, LayoutHelper.createLinear(-1, -2));
+        BygramYearReview.countSent(getConnectionsManager(), classGuid, getMessagesController().getInputPeer(dialogId), annual, count -> {
+            if (isFinished) return;
+            String value = count == null ? getString(R.string.ErrorOccurred)
+                    : (count.approximate() ? "≈ " : "") + LocaleController.formatNumber(count.messages(), ',');
+            cell.setTextAndValue(value, label, false);
+        });
     }
 
     private void loadMessageCount(TextDetailCell messages, String label) {

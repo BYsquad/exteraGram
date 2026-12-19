@@ -560,6 +560,45 @@ public final class BygramYearReview extends BaseController implements Notificati
 
     public AccountReview getAccountReview() { return getAccountReview(false); }
 
+    public List<TLRPC.InputPeer> messagePeers(boolean excludePrivate) {
+        List<TLRPC.InputPeer> peers = new ArrayList<>();
+        for (Conversation chat : conversations.values()) {
+            if (!chat.listed || excludePrivate && BygramChatPrivacy.hidesNotification(currentAccount, chat.id)) continue;
+            peers.add(chat.peer != null ? chat.peer : getMessagesController().getInputPeer(chat.id));
+        }
+        return peers;
+    }
+
+    public record SentCount(int messages, boolean approximate) {}
+
+    public static void countSent(ConnectionsManager manager, int guid, TLRPC.InputPeer peer, boolean annual,
+                                 Utilities.Callback<SentCount> callback) {
+        if (peer == null || peer instanceof TLRPC.TL_inputPeerEmpty) {
+            callback.run(null);
+            return;
+        }
+        TLRPC.TL_messages_search request = new TLRPC.TL_messages_search();
+        request.peer = peer;
+        request.q = "";
+        request.filter = new TLRPC.TL_inputMessagesFilterEmpty();
+        request.from_id = new TLRPC.TL_inputPeerSelf();
+        request.saved_reaction = null;
+        request.limit = 1;
+        if (annual) {
+            request.min_date = yearStart(2026) - 1;
+            request.max_date = yearStart(2027);
+        }
+        int id = manager.sendRequest(request, (result, error) -> {
+            SentCount value = null;
+            if (result instanceof TLRPC.messages_Messages history && !(history instanceof TLRPC.TL_messages_messagesNotModified)) {
+                value = new SentCount(Math.max(history.count, history.messages.size()), history.inexact);
+            }
+            SentCount count = value;
+            AndroidUtilities.runOnUIThread(() -> callback.run(count));
+        });
+        manager.bindRequestToGuid(id, guid);
+    }
+
     public AccountReview getAccountReview(boolean excludePrivate) {
         if (!ready) return null;
         Totals sent = new Totals();

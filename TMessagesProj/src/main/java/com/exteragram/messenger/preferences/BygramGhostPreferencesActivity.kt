@@ -39,11 +39,6 @@ class BygramGhostPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.General)))
         items.add(UItem.asCheck(Option.ENABLED.ordinal + 1, title).setChecked(enabled))
         items.add(UItem.asShadow(getString(R.string.BygramGhostInfo)))
-        items.add(UItem.asShadow(getString(R.string.BygramIndependentStatus)))
-        items.add(UItem.asCheck(101, getString(R.string.BygramShareActivity)).setChecked(
-            org.telegram.messenger.BygramActivitySettings.isActivityEnabled(currentAccount)))
-        items.add(UItem.asCheck(102, getString(R.string.BygramProfileViews)).setChecked(
-            org.telegram.messenger.BygramAccountService.profileViewsEnabled(currentAccount)))
         if (enabled) {
             items.add(UItem.asHeader(getString(R.string.PrivacySettings)))
             for (option in Option.entries.drop(1)) {
@@ -56,12 +51,6 @@ class BygramGhostPreferencesActivity : BasePreferencesActivity() {
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        if (item.id == 101 || item.id == 102) {
-            val page = if (item.id == 101) org.telegram.ui.BygramActivityPreferencesActivity() else BygramProfileViewsPreferencesActivity()
-            page.setCurrentAccount(currentAccount)
-            presentFragment(page)
-            return
-        }
         val option = Option.entries.getOrNull(item.id - 1) ?: return
         BygramGhostMode.setBoolean(currentAccount, option.key, !BygramGhostMode.getBoolean(currentAccount, option.key))
         if (option == Option.ENABLED || option == Option.ONLINE) {

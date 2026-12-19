@@ -217,7 +217,7 @@ public final class BygramFlameNotices {
             Notice notice = new Notice(0, date, Integer.MAX_VALUE, 0, 0, id, author,
                     event.optString("name"), outfitChanged, outfitChanged && event.optBoolean("clothing_fitted"));
             notices.add(notice);
-            if (outfitChanged && (newestOutfit == null || ORDER.compare(notice, newestOutfit) < 0)) {
+            if (outfitChanged && author != userId && (newestOutfit == null || ORDER.compare(notice, newestOutfit) < 0)) {
                 newestOutfit = notice;
             }
             renameCursor = id;

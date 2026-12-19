@@ -17,6 +17,9 @@ public final class BygramGroupFlames {
     private final int account;
     private final long userId;
     private boolean scheduled;
+    private final LinkedHashSet<Long> recentEvents = new LinkedHashSet<>();
+    private final Runnable nextCheck = this::checkNext;
+    private boolean checking;
     private long lastSweep = -60_000;
 
     static BygramGroupFlames get(int account) {
@@ -49,7 +52,22 @@ public final class BygramGroupFlames {
     public static void onTelegramMessage(int account, long dialogId, TLRPC.Message message) {
         if (dialogId == 0 || !(message instanceof TLRPC.TL_message)
                 || message.id <= 0 || message.date < BygramFlame.startOfDay(BygramFlame.today(account))) return;
-        get(account).enqueue(dialogId, false);
+        onActivity(account, dialogId);
+    }
+
+    public static void onActivity(int account, long dialogId) {
+        BygramGroupFlames groups = get(account);
+        BygramFlame open = groups.openChats.get(dialogId);
+        if (open != null) {
+            open.messagesChanged();
+        } else if (groups.canCheck(dialogId) && !groups.countedToday(dialogId) && groups.recentEvents.add(dialogId)) {
+            groups.pending.remove(dialogId);
+            if (!groups.checking && groups.recentEvents.size() == 1) {
+                groups.scheduled = true;
+                AndroidUtilities.cancelRunOnUIThread(groups.nextCheck);
+                AndroidUtilities.runOnUIThread(groups.nextCheck, 150);
+            }
+        }
     }
 
     public static void checkRecent(int account) {
@@ -82,12 +100,12 @@ public final class BygramGroupFlames {
     }
 
     private void enqueue(long dialogId, boolean syncEvents) {
-        if (!canCheck(dialogId) || pending.contains(dialogId)) return;
+        if (!canCheck(dialogId) || pending.contains(dialogId) || recentEvents.contains(dialogId)) return;
         if (!syncEvents && countedToday(dialogId)) return;
         pending.add(dialogId);
         if (!scheduled) {
             scheduled = true;
-            AndroidUtilities.runOnUIThread(this::checkNext, 800);
+            AndroidUtilities.runOnUIThread(nextCheck, 800);
         }
     }
 
@@ -115,19 +133,25 @@ public final class BygramGroupFlames {
 
     private void checkNext() {
         if (UserConfig.getInstance(account).getClientUserId() != userId) {
+            recentEvents.clear();
             pending.clear();
             scheduled = false;
             return;
         }
-        while (!pending.isEmpty()) {
-            long dialogId = pending.iterator().next();
-            pending.remove(dialogId);
+        while (!recentEvents.isEmpty() || !pending.isEmpty()) {
+            boolean priority = !recentEvents.isEmpty();
+            LinkedHashSet<Long> queue = priority ? recentEvents : pending;
+            long dialogId = queue.iterator().next();
+            queue.remove(dialogId);
+            if (priority && countedToday(dialogId)) continue;
             if (!beginBackgroundCheck(dialogId)) continue;
             BygramFlameNotices notices = new BygramFlameNotices(account, dialogId);
             BygramFlame check = new BygramFlame(account, dialogId, (days, activeDay, lostDays, restores, confirmation) -> {});
+            checking = true;
             check.checkInBackground(notices, () -> {
                 endBackgroundCheck(dialogId);
-                AndroidUtilities.runOnUIThread(this::checkNext, 2500);
+                checking = false;
+                AndroidUtilities.runOnUIThread(nextCheck, recentEvents.isEmpty() ? 2500 : 150);
             });
             return;
         }

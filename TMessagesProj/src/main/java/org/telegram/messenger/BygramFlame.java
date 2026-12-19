@@ -23,10 +23,13 @@ import java.util.ArrayList;
 
 public final class BygramFlame {
     private static final ZoneId DAY_ZONE = ZoneId.of("Europe/Moscow");
-    private static final long POLL_MS = 60_000;
-    private static final long MESSAGE_REFRESH_MS = 300;
+    private static final long POLL_MS = 25_000;
+    private static final long MESSAGE_REFRESH_MS = 120;
     private static final long HISTORY_REQUEST_TIMEOUT_MS = 20_000;
     private static final LongSparseArray<DialogFlames> dialogFlames = new LongSparseArray<>();
+
+    // Keep individual updates that arrive while a bulk request is in flight.
+    private static final LongSparseArray<JSONObject> pendingLists = new LongSparseArray<>();
 
     public static final class Badge {
         public final int days;
@@ -79,10 +82,23 @@ public final class BygramFlame {
     public static void loadDialogBadges(int account, Runnable onChanged) {
         long userId = UserConfig.getInstance(account).getClientUserId();
         if (userId <= 0) return;
+        JSONObject updates = new JSONObject();
+        pendingLists.put(userId, updates);
         BygramAccountService.flameRequest(userId, BygramAccountService.json("action", "flame_list", "user_id", userId), response -> {
+            if (pendingLists.get(userId) != updates) return;
+            pendingLists.remove(userId);
             if (response == null || UserConfig.getInstance(account).getClientUserId() != userId) return;
             JSONObject peers = response.optJSONObject("flames");
             if (response.optBoolean("ok") && peers != null) {
+                try {
+                    for (var keys = updates.keys(); keys.hasNext();) {
+                        String key = keys.next();
+                        peers.put(key, updates.optJSONArray(key));
+                    }
+                } catch (JSONException error) {
+                    FileLog.e(error);
+                    return;
+                }
                 dialogFlames.put(userId, new DialogFlames(peers, response));
             } else if (response.optBoolean("needs_registration")) {
                 dialogFlames.remove(userId);
@@ -126,6 +142,11 @@ public final class BygramFlame {
 
     public void setRenameCursor(long cursor) {
         renameCursor = cursor;
+    }
+
+    public boolean hasConfirmedLossWithoutRestores() {
+        return !localGroup && state != null && state.optInt("day") == day()
+                && lostDay() > 0 && state.optInt("remaining", -1) == 0;
     }
 
     public int lostDay() {
@@ -340,8 +361,14 @@ public final class BygramFlame {
 
     private void refresh() {
         if (!active || busy) return;
+        boolean checkNow = messageRefreshPending && state != null && !localGroup
+                && state.optInt("day") == day() && state.optBoolean("history_complete");
         messageRefreshPending = false;
         busy = true;
+        if (checkNow) {
+            checkHistory();
+            return;
+        }
         render();
         request("flame_get", response -> {
             if (response != null && response.optBoolean("needs_registration") && active && !attemptedLogin && backgroundDone == null
@@ -515,7 +542,26 @@ public final class BygramFlame {
             lastDay = response.optInt("lost_day");
         }
         long badge = ((long) lastDay << 32) | days;
+        Badge previous = getDialogBadge(account, peerId);
         groupPreferences().edit().putLong(localGroupKey() + "_shared", badge).apply();
+        publishBadge(previous, days, lastDay);
+    }
+
+    private void publishBadge(Badge previous, int days, int lastDay) {
+        String key = Long.toString(peerId);
+        JSONArray value = new JSONArray().put(days).put(lastDay);
+        DialogFlames snapshot = dialogFlames.get(userId);
+        JSONObject pending = pendingLists.get(userId);
+        try {
+            if (snapshot != null) snapshot.peers.put(key, value);
+            if (pending != null) pending.put(key, value);
+        } catch (JSONException error) {
+            FileLog.e(error);
+        }
+        Badge next = getDialogBadge(account, peerId);
+        if (previous == null ? next != null : !previous.matches(next)) {
+            NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.bygramFlameChanged, peerId);
+        }
     }
 
     public void requestAccountLogin(Utilities.Callback<String> callback) {
@@ -810,7 +856,9 @@ public final class BygramFlame {
                 }
                 state = BygramAccountService.json("day", today, "days", days, "last_day", previous,
                         "lost_day", lostDay, "lost_days", lostDays, "history_complete", complete && backfill || state.optBoolean("history_complete"));
+                Badge before = getDialogBadge(account, peerId);
                 groupPreferences().edit().putString(localGroupKey(), state.toString()).apply();
+                publishBadge(before, days > 0 ? days : lostDays, days > 0 ? previous : lostDay);
                 render();
                 continueAfterPublish(complete, true);
                 return;

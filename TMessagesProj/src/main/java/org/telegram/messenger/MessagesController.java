@@ -9518,6 +9518,15 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, boolean forAll, int mode, boolean cacheOnly, long taskId, TLObject taskRequest, int topicId, boolean movedToScheduled, int movedToScheduledMessageId) {
+        deleteMessages(messages, randoms, encryptedChat, dialogId, forAll, mode, cacheOnly, taskId, taskRequest, topicId, movedToScheduled, movedToScheduledMessageId, false);
+    }
+
+    public void deleteSelectedMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat,
+                                       long dialogId, int topicId, boolean forAll, int mode, boolean skipSpy) {
+        deleteMessages(messages, randoms, encryptedChat, dialogId, forAll, mode, false, 0, null, topicId, false, 0, skipSpy);
+    }
+
+    private void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, boolean forAll, int mode, boolean cacheOnly, long taskId, TLObject taskRequest, int topicId, boolean movedToScheduled, int movedToScheduledMessageId, boolean skipSpy) {
         final boolean scheduled = mode == ChatActivity.MODE_SCHEDULED;
         final boolean quickReplies = mode == ChatActivity.MODE_QUICK_REPLIES;
         final boolean welcomeMessages = mode == ChatActivity.MODE_WELCOME_MESSAGES;
@@ -9544,7 +9553,10 @@ public class MessagesController extends BaseController implements NotificationCe
             }
             ArrayList<Integer> locallyDeletedMessages = messages;
             ArrayList<Integer> bygramDeletedMessages = null;
-            if (!scheduled && !quickReplies && !welcomeMessages && BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_DELETED)
+            if (skipSpy && toSend != null) {
+                // Archived copies have already been deleted on Telegram.
+                toSend.removeAll(getMessagesStorage().getBygramDeletedMessageIdsSync(dialogId, messages));
+            } else if (!skipSpy && !scheduled && !quickReplies && !welcomeMessages && BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_DELETED)
                     && BygramSpyMode.isHistoryAllowed(currentAccount, dialogId)) {
                 locallyDeletedMessages = new ArrayList<>();
                 bygramDeletedMessages = new ArrayList<>();
@@ -21388,6 +21400,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     } else if (baseUpdate instanceof TL_update.TL_updateMessageReactions) {
                         TL_update.TL_updateMessageReactions update = (TL_update.TL_updateMessageReactions) baseUpdate;
                         long dialogId = MessageObject.getPeerId(update.peer);
+                        if (dialogId > 0) BygramGroupFlames.onActivity(currentAccount, dialogId);
                         long pendingPaid = StarsController.getInstance(currentAccount).getPendingPaidReactions(dialogId, update.msg_id);
                         if (pendingPaid != 0) {
                             final StarsController starsController = StarsController.getInstance(currentAccount);

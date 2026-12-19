@@ -1526,6 +1526,7 @@ public class ChatActivity extends BaseFragment implements
     private static final int FLAME_STATS = 28005;
     private org.telegram.ui.Components.BygramFlamePet bygramChatPet;
     private boolean bygramPetHidden;
+    private boolean bygramPetDormant;
     private boolean bygramFlameNeedsConfirmation;
     private BygramFlame bygramFlame;
     private org.telegram.ui.Components.BygramFlameEffect bygramFlameEffect;
@@ -26084,6 +26085,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                     if (messageObject != null && !messageObject.isBygramDeleted()) {
                         messageObject.messageOwner.bygramDeleted = true;
+                        messageObject.forceUpdate = true;
                         getMessagesStorage().updateMessageCustomParams(messageObject.getDialogId(), messageObject.messageOwner);
                         changed = true;
                     }
@@ -32805,10 +32807,16 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void showBygramFlameStats() {
+        BygramFlame.Badge badge = BygramFlame.getDialogBadge(currentAccount, dialog_id);
         boolean lost = bygramFlameDays <= 0 && bygramFlameLostDays > 0;
+        int days = lost ? bygramFlameLostDays : bygramFlameDays;
+        if (badge != null && (badge.days != days || badge.active != (bygramFlameActiveDay != 0))) {
+            org.telegram.ui.Components.BygramFlameStats.show(this, currentAccount, dialog_id,
+                    badge.days, badge.active, false, false, themeDelegate);
+            return;
+        }
         org.telegram.ui.Components.BygramFlameStats.show(this, currentAccount,
-                dialog_id, lost ? bygramFlameLostDays : bygramFlameDays,
-                bygramFlameActiveDay != 0, lost, bygramFlameRestoresLeft > 0, themeDelegate);
+                dialog_id, days, bygramFlameActiveDay != 0, lost, bygramPetDormant, themeDelegate);
     }
 
     private boolean hasBygramPet() {
@@ -32825,7 +32833,7 @@ public class ChatActivity extends BaseFragment implements
         int days = lost ? bygramFlameLostDays : bygramFlameDays;
         if (days > 0 && hasBygramPet() && !bygramFlameNeedsConfirmation && supportsBygramFlame()) {
             bygramChatPet = new org.telegram.ui.Components.BygramFlamePet(topPanelLayout.getContext(), dialog_id < 0,
-                    days, bygramFlameActiveDay != 0, lost, bygramFlameRestoresLeft > 0, 104, false);
+                    days, bygramFlameActiveDay != 0, lost, bygramPetDormant, 104, false);
             bygramChatPet.setOnClickListener(v -> showBygramFlameStats());
             bygramChatPet.setFocusable(true);
             contentView.addView(bygramChatPet, contentView.indexOfChild(actionBar),
@@ -32854,6 +32862,9 @@ public class ChatActivity extends BaseFragment implements
         int previousDays = bygramFlameDays;
         int previousActiveDay = bygramFlameActiveDay;
         int previousLostDays = bygramFlameLostDays;
+        boolean dormant = days <= 0 && lostDays > 0 && bygramFlame != null && bygramFlame.hasConfirmedLossWithoutRestores();
+        boolean dormantChanged = bygramPetDormant != dormant;
+        bygramPetDormant = dormant;
         boolean canRestoreChanged = (bygramFlameRestoresLeft > 0) != (restoresLeft > 0)
                 || (bygramFlameLostDays > 0) != (lostDays > 0);
         bygramFlameDays = days;
@@ -32863,7 +32874,7 @@ public class ChatActivity extends BaseFragment implements
         boolean confirmationChanged = bygramFlameNeedsConfirmation != needsConfirmation;
         bygramFlameNeedsConfirmation = needsConfirmation;
         boolean showPet = hasBygramPet() && !needsConfirmation && (days > 0 || lostDays > 0);
-        if (confirmationChanged || days != previousDays || lostDays != previousLostDays
+        if (dormantChanged || confirmationChanged || days != previousDays || lostDays != previousLostDays
                 || (activeDay != 0) != (previousActiveDay != 0) || canRestoreChanged
                 || showPet != (bygramChatPet != null)) {
             rebuildBygramChatPet();
@@ -33020,6 +33031,10 @@ public class ChatActivity extends BaseFragment implements
             bygramFlame.setRenameCursor(bygramFlameNotices.renameCursor());
             bygramFlame.setRestoreCursor(bygramFlameNotices.restoreCursor());
             bygramFlame.resume();
+            BygramFlame.Badge cached = BygramFlame.getDialogBadge(currentAccount, dialog_id);
+            if (avatarContainer != null && cached != null && !bygramFlameNeedsConfirmation) {
+                avatarContainer.setBygramFlame(cached.days, cached.active);
+            }
         }
         if (chatMode == MODE_DEFAULT && !isInsideContainer && !isInPreviewMode()) {
             BygramActivityController.setCurrentActivity(currentAccount, BygramActivitySettings.ACTIVITY_CHAT, dialog_id, currentUser, currentChat);

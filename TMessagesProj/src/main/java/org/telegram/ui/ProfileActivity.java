@@ -10604,12 +10604,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 bygramProfileVisible = true;
                 long peer = userId > 0 ? userId : -chatId;
                 BygramFlame.Badge cached = BygramFlame.getDialogBadge(currentAccount, peer);
-                updateBygramProfileFlame(cached == null ? 0 : cached.days, cached != null && cached.active);
                 if (bygramProfileFlame == null) {
                     bygramProfileFlame = new BygramFlame(currentAccount, peer, (days, activeDay, lostDays, remaining, needsConfirmation) ->
                             updateBygramProfileFlame(days > 0 ? days : lostDays, activeDay != 0));
                 }
                 bygramProfileFlame.resume();
+                if (cached != null) updateBygramProfileFlame(cached.days, cached.active);
             }
         }
         mainTabsHiddenByScroll = false;

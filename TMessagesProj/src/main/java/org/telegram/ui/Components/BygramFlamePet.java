@@ -62,7 +62,7 @@ public final class BygramFlamePet extends FrameLayout {
     private final boolean interactive;
 
     public BygramFlamePet(Context context, boolean group, int days, boolean active, boolean lost,
-                          boolean canRestore, int size, boolean interactive) {
+                          boolean dormant, int size, boolean interactive) {
         super(context);
         this.size = size;
         this.interactive = interactive;
@@ -79,7 +79,7 @@ public final class BygramFlamePet extends FrameLayout {
         placeholderPath = hatching ? "bygram_flame/pet/" + chat + "/common/egg.png"
                 : BygramPetOutfit.classicPortraitPath(group, level, active);
         if (lost) {
-            model = canRestore ? levelPath + "widget/" + version + "/fainted/lv" + level
+            model = !dormant ? levelPath + "widget/" + version + "/fainted/lv" + level
                     : root + "common/widget/dormant/dormant";
         } else {
             if (active && SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW) {

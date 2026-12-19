@@ -2966,6 +2966,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 observersGroup.addGlobal(NotificationCenter.closeSearchByActiveAction);
                 observersGroup.addGlobal(NotificationCenter.proxySettingsChanged);
                 observersGroup.add(NotificationCenter.filterSettingsUpdated);
+                observersGroup.add(NotificationCenter.bygramFlameChanged);
                 observersGroup.add(NotificationCenter.dialogsUnreadCounterChanged);
             }
             observersGroup
@@ -7462,17 +7463,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void refreshBygramFlames() {
         BygramGroupFlames.checkRecent(currentAccount);
-        BygramFlame.loadDialogBadges(currentAccount, () -> {
-            if (isPaused || viewPages == null) return;
-            for (ViewPage page : viewPages) {
-                if (page == null || page.listView == null) continue;
-                for (int i = 0; i < page.listView.getChildCount(); i++) {
-                    View child = page.listView.getChildAt(i);
-                    if (child instanceof DialogCell cell) cell.refreshBygramFlame();
-                }
+        BygramFlame.loadDialogBadges(currentAccount, () -> refreshFlameCells(0));
+        AndroidUtilities.runOnUIThread(refreshBygramFlames, 30_000);
+    }
+
+    private void refreshFlameCells(long peerId) {
+        if (isPaused || viewPages == null) return;
+        for (ViewPage page : viewPages) {
+            if (page == null || page.listView == null) continue;
+            for (int i = 0; i < page.listView.getChildCount(); i++) {
+                View child = page.listView.getChildAt(i);
+                if (child instanceof DialogCell cell && (peerId == 0 || cell.getDialogId() == peerId)) cell.refreshBygramFlame();
             }
-        });
-        AndroidUtilities.runOnUIThread(refreshBygramFlames, 60_000);
+        }
     }
 
     @Override
@@ -7482,6 +7485,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         AndroidUtilities.cancelRunOnUIThread(refreshBygramFlames);
         if (!onlySelect) {
             updateVisibleRows(MessagesController.UPDATE_MASK_MESSAGE_TEXT, false);
+            refreshFlameCells(0);
             refreshBygramFlames();
             AndroidUtilities.cancelRunOnUIThread(refreshBygramActivity);
             AndroidUtilities.runOnUIThread(refreshBygramActivity, BygramActivityController.ACTIVITY_REFRESH_MS);
@@ -11036,7 +11040,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @SuppressWarnings("unchecked")
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
-        if (id == NotificationCenter.dialogsNeedReload) {
+        if (id == NotificationCenter.bygramFlameChanged) {
+            refreshFlameCells((Long) args[0]);
+        } else if (id == NotificationCenter.dialogsNeedReload) {
             if (viewPages == null || dialogsListFrozen) {
                 return;
             }

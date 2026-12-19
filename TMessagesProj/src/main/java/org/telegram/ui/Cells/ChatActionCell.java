@@ -1876,6 +1876,13 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
                 DynamicDrawableSpan.ALIGN_BOTTOM, 0.85f, 0);
         }
 
+        if (currentMessageObject != null && currentMessageObject.isBygramDeleted() && !TextUtils.isEmpty(text)) {
+            ColoredImageSpan trash = new ColoredImageSpan(R.drawable.msg_delete, ColoredImageSpan.ALIGN_CENTER);
+            trash.setSize(dp(16));
+            SpannableStringBuilder marked = new SpannableStringBuilder("\uFFFC\u00A0").append(text);
+            marked.setSpan(trash, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text = marked;
+        }
         textLayout = new StaticLayout(text, paint, maxWidth,
             isMessageActionSuggestedPostApproval() ? Layout.Alignment.ALIGN_NORMAL : Layout.Alignment.ALIGN_CENTER,
         1.0f, 0.0f, false);
@@ -2973,6 +2980,27 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
     public int getCustomDate() {
         return customDate;
     }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        // Gift and other service cards can replace the normal service text entirely.
+        if (currentMessageObject == null || !currentMessageObject.isBygramDeleted()
+                || textLayout != null && !TextUtils.isEmpty(textLayout.getText())) return;
+        if (deletedCardIcon == null) {
+            deletedCardIcon = getResources().getDrawable(R.drawable.msg_delete).mutate();
+            deletedCardIcon.setTint(Color.WHITE);
+            deletedCardBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
+            deletedCardBackground.setColor(0x99000000);
+        }
+        int x = getWidth() - dp(18), y = getPaddingTop() + dp(14);
+        canvas.drawCircle(x, y, dp(12), deletedCardBackground);
+        deletedCardIcon.setBounds(x - dp(8), y - dp(8), x + dp(8), y + dp(8));
+        deletedCardIcon.draw(canvas);
+    }
+
+    private Drawable deletedCardIcon;
+    private Paint deletedCardBackground;
 
     @Override
     protected void onDraw(Canvas canvas) {

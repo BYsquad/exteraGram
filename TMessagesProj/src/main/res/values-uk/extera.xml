@@ -1177,6 +1177,9 @@
     <string name="BygramTypingOpenLogin">Увійти через Telegram</string>
     <string name="BygramActivityBot">Спілкується з ботом %1$s</string>
     <string name="BygramFlameStatsMessages">Повідомлень за весь час</string>
+    <string name="BygramSentYear">Мої повідомлення за 2026 рік</string>
+    <string name="BygramSentTotal">Мої повідомлення за весь час</string>
+    <string name="BygramCountSent">Порахувати мої повідомлення за весь час</string>
     <string name="BygramFlameActiveDays">Полум’я, днів: %1$d</string>
     <string name="BygramShareActivityMaster">Показувати мою активність</string>
     <string name="BygramFlamePendingDays">Полум’я, днів: %1$d. Сьогодні вам обом потрібно надіслати повідомлення.</string>
@@ -1286,7 +1289,7 @@
     <string name="BygramPetHumanoidForm">Людиноподібна</string>
     <string name="BygramPetTops">Верх</string>
     <string name="BygramPetBottoms">Низ</string>
-    <string name="BygramIndependentStatus">Ці налаштування діють незалежно від режиму привида. Натисніть для налаштування.</string>
+    <string name="BygramDeleteWithoutSaving">Видалити (не зберігаючи)</string>
     <string name="BygramRetryPublication">Стан публікації невідомий · Перевірити знову</string>
     <string name="BygramUnpublish">Зняти фон з публікації</string>
     <string name="BygramPauseReview">Призупинити розрахунок</string>

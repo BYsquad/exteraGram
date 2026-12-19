@@ -84,6 +84,7 @@ import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
+import org.telegram.messenger.BygramSpyMode;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
@@ -8226,7 +8227,7 @@ public class AlertsCreator {
             }
         }
 
-        AlertDialog.OnButtonClickListener deleteAction = (dialogInterface, i) -> {
+        java.util.function.Consumer<Boolean> deleteSelected = skipSpy -> {
             ArrayList<Integer> ids = null;
             long thisDialogId = dialogId;
             if (isSavedMessages) {
@@ -8267,7 +8268,7 @@ public class AlertsCreator {
                     thisDialogId = mergeDialogId;
                 }
                 if (!ids.isEmpty()) {
-                    MessagesController.getInstance(currentAccount).deleteMessages(ids, random_ids, encryptedChat, thisDialogId, topicId, deleteForAll[0], mode);
+                    MessagesController.getInstance(currentAccount).deleteSelectedMessages(ids, random_ids, encryptedChat, thisDialogId, topicId, deleteForAll[0], mode, skipSpy);
                 }
                 for (MessageObject msg: ephemeralMessages) {
                     MessagesController.getInstance(currentAccount).deleteEphemeralMessage(thisDialogId, topicId, msg);
@@ -8288,7 +8289,7 @@ public class AlertsCreator {
                             }
                         }
                     }
-                    MessagesController.getInstance(currentAccount).deleteMessages(ids, random_ids, encryptedChat, (a == 1 && mergeDialogId != 0) ? mergeDialogId : thisDialogId, topicId, deleteForAll[0], mode);
+                    MessagesController.getInstance(currentAccount).deleteSelectedMessages(ids, random_ids, encryptedChat, (a == 1 && mergeDialogId != 0) ? mergeDialogId : thisDialogId, topicId, deleteForAll[0], mode, skipSpy);
                     selectedMessages[a].clear();
                 }
             }
@@ -8297,6 +8298,7 @@ public class AlertsCreator {
             }
         };
 
+        AlertDialog.OnButtonClickListener deleteAction = (dialog, which) -> deleteSelected.accept(false);
         if (isSavedMessages) {
             if (count == 1) {
                 builder.setTitle(LocaleController.getString(R.string.UnsaveSingleMessagesTitle));
@@ -8392,6 +8394,17 @@ public class AlertsCreator {
             builder.setNeutralButton(LocaleController.getString(R.string.Delete), deleteAction);
         } else {
             builder.setPositiveButton(LocaleController.getString(isSavedMessages ? R.string.Remove : R.string.Delete), deleteAction);
+        }
+        if (!scheduled && !quickReplies && mode != ChatActivity.MODE_WELCOME_MESSAGES
+                && BygramSpyMode.getBoolean(currentAccount, BygramSpyMode.SPY_SAVE_DELETED)
+                && BygramSpyMode.isHistoryAllowed(currentAccount, isSavedMessages ? UserConfig.getInstance(currentAccount).getClientUserId() : dialogId)) {
+            builder.forceVerticalButtons();
+            AlertDialog.OnButtonClickListener withoutSaving = (dialog, which) -> deleteSelected.accept(true);
+            if (isActiveGiveawayAndOwner && !isSavedMessages && !hasUnsafePaidSuggestedPostStars && !hasUnsafePaidSuggestedPostTon) {
+                builder.setPositiveButton(getString(R.string.BygramDeleteWithoutSaving), withoutSaving);
+            } else {
+                builder.setNeutralButton(getString(R.string.BygramDeleteWithoutSaving), withoutSaving);
+            }
         }
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         builder.setOnPreDismissListener(di -> {

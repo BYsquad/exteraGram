@@ -37,6 +37,7 @@ import org.telegram.messenger.MediaController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -50,6 +51,7 @@ import java.time.Period;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -74,6 +76,12 @@ public final class BygramYearReviewActivity extends BaseFragment {
     private View spySection;
     private ActionBarMenuItem shareItem;
     private boolean excludePrivate;
+    private List<TLRPC.InputPeer> sentPeers;
+    private long allTimeSent;
+    private boolean approximateSent, countingSent;
+    private int sentIndex, sentGeneration;
+    private TextView sentProgress;
+    private final Runnable nextSent = this::countNextChat;
     private TextView heroCount, heroCaption;
     private android.widget.ProgressBar progress;
     private TextView progressPercent;
@@ -124,7 +132,12 @@ public final class BygramYearReviewActivity extends BaseFragment {
                                     (dialog, which) -> statistics.setPaused(!statistics.isPaused()))
                             .setNegativeButton(getString(R.string.Cancel), null);
                     if (self) options.setNeutralButton(getString(excludePrivate ? R.string.BygramIncludePrivate : R.string.BygramExcludePrivate),
-                            (dialog, which) -> { excludePrivate = !excludePrivate; render(); });
+                            (dialog, which) -> {
+                                excludePrivate = !excludePrivate;
+                                stopCounting();
+                                sentPeers = null;
+                                render();
+                            });
                     showDialog(options.create());
                 }
             }
@@ -261,6 +274,7 @@ public final class BygramYearReviewActivity extends BaseFragment {
     @Override
     public void onPause() {
         resumed = false;
+        stopCounting();
         statistics.removeListener(onChange);
         if (self) statistics.watchAccount(false);
         else statistics.releasePriority(peer);
@@ -291,7 +305,7 @@ public final class BygramYearReviewActivity extends BaseFragment {
             if (review == null) {
                 updateHero(null, R.string.BygramYearCalculating);
             } else {
-                updateHero(review.sent().messages, R.string.BygramYearMessages);
+                updateHero(review.sent().messages, R.string.BygramSentYear);
                 renderAccount(review);
             }
         } else {
@@ -332,6 +346,58 @@ public final class BygramYearReviewActivity extends BaseFragment {
         }
     }
 
+    private void stopCounting() {
+        sentGeneration++;
+        countingSent = false;
+        AndroidUtilities.cancelRunOnUIThread(nextSent);
+    }
+
+    private void countNextChat() {
+        if (!countingSent || !resumed) return;
+        int generation = sentGeneration;
+        BygramYearReview.countSent(getConnectionsManager(), classGuid, sentPeers.get(sentIndex), false, count -> {
+            if (generation != sentGeneration || !resumed) return;
+            if (count == null) {
+                countingSent = false;
+            } else {
+                allTimeSent += count.messages();
+                approximateSent |= count.approximate();
+                countingSent = ++sentIndex < sentPeers.size();
+                if (countingSent) AndroidUtilities.runOnUIThread(nextSent, 500);
+            }
+            if (countingSent && sentProgress != null) {
+                sentProgress.setText(sentIndex + " / " + sentPeers.size());
+            } else {
+                scheduleRender();
+            }
+        });
+    }
+
+    private void renderSentTotal(LinearLayout summary) {
+        sentProgress = null;
+        if (sentPeers != null && sentIndex == sentPeers.size()) {
+            row(summary, getString(R.string.BygramSentTotal), (approximateSent ? "≈ " : "") + number(allTimeSent));
+        } else if (countingSent) {
+            sentProgress = row(summary, getString(R.string.BygramSentTotal), sentIndex + " / " + sentPeers.size());
+        } else {
+            if (sentPeers != null) {
+                row(summary, getString(R.string.BygramSentTotal), sentIndex + " / " + sentPeers.size());
+            }
+            button(summary, sentPeers == null ? R.string.BygramCountSent : R.string.Retry, () -> {
+                if (countingSent) return;
+                if (sentPeers == null) {
+                    sentPeers = self ? statistics.messagePeers(excludePrivate)
+                            : java.util.Collections.singletonList(getMessagesController().getInputPeer(peer));
+                    allTimeSent = sentIndex = 0;
+                    approximateSent = false;
+                }
+                countingSent = sentIndex < sentPeers.size();
+                render();
+                countNextChat();
+            });
+        }
+    }
+
     private void renderAccount(BygramYearReview.AccountReview review) {
         Totals sent = review.sent();
         LinearLayout summary = section(getString(R.string.BygramYearYourActivity));
@@ -341,6 +407,7 @@ public final class BygramYearReviewActivity extends BaseFragment {
                 voice(sent), number(sent.photos), number(sent.videos), number(sent.stickers));
         metrics(summary, new int[]{R.string.BygramYearGiftsSent, R.string.BygramYearGiftsReceived},
                 number(sent.gifts), number(review.giftsReceived()));
+        renderSentTotal(summary);
 
         LinearLayout top = section(getString(R.string.BygramYearTopContacts));
         int limit = Math.min(topExpanded ? 10 : 5, review.contacts().size());
@@ -370,6 +437,7 @@ public final class BygramYearReviewActivity extends BaseFragment {
                 number(sent.stickers + received.stickers));
         renderParticipant(getString(R.string.BygramYearYou), sent);
         renderParticipant(name, received);
+        renderSentTotal(section(null));
 
         LinearLayout spy = section(null);
         spySection = spy;
@@ -438,14 +506,16 @@ public final class BygramYearReviewActivity extends BaseFragment {
         return section;
     }
 
-    private void row(LinearLayout section, String title, String value) {
+    private TextView row(LinearLayout section, String title, String value) {
         Context context = section.getContext();
         LinearLayout cell = new LinearLayout(context);
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setPadding(dp(10), dp(9), dp(10), dp(9));
         cell.addView(label(context, title, 16, WHITE, true));
-        cell.addView(label(context, value, 13, MIST, false));
+        TextView detail = label(context, value, 13, MIST, false);
+        cell.addView(detail);
         section.addView(cell, LayoutHelper.createLinear(-1, -2));
+        return detail;
     }
 
     private void metrics(LinearLayout section, int[] captions, String... values) {

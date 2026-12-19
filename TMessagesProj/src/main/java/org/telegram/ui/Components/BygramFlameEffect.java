@@ -15,7 +15,8 @@ import androidx.annotation.RequiresApi;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.Utilities;
-import org.telegram.ui.ActionBar.SimpleTextView;
+import android.widget.TextView;
+import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.Theme;
 
 import java.io.IOException;
@@ -70,7 +71,13 @@ public final class BygramFlameEffect extends FrameLayout {
                 view.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 view.setImageDrawable(video);
                 addView(view, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-                if (days <= 10) addCount(days);
+                if (days <= 10) {
+                    TextView count = addCount(days);
+                    view.addOnLayoutChangeListener((v, left, top, right, bottom, ol, ot, or, ob) -> {
+                        float height = Math.min(v.getHeight(), v.getWidth() * 448f / 252f);
+                        count.setTranslationY(height * 0.09f + AndroidUtilities.dp(28));
+                    });
+                }
                 Animatable2.AnimationCallback callback = new Animatable2.AnimationCallback() {
                     @Override public void onAnimationEnd(Drawable drawable) { AndroidUtilities.runOnUIThread(timeout); }
                 };
@@ -101,11 +108,18 @@ public final class BygramFlameEffect extends FrameLayout {
         }
     }
 
-    private void addCount(int days) {
-        SimpleTextView count = new SimpleTextView(getContext());
-        count.setText(new BygramFlameBadge(getContext(), days, true, resourcesProvider).text());
+    private TextView addCount(int days) {
+        TextView count = new TextView(getContext());
+        count.setText(LocaleController.formatNumber(days, ','));
+        count.setTypeface(AndroidUtilities.bold());
+        count.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 36);
+        count.setTextColor(0xFFFFFFFF);
+        count.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(26), 0xD97C270C));
+        count.setPadding(AndroidUtilities.dp(18), 0, AndroidUtilities.dp(18), 0);
         count.setGravity(Gravity.CENTER);
-        addView(count, LayoutHelper.createFrame(140, 36, Gravity.CENTER, 0, 130, 0, 0));
+        addView(count, LayoutHelper.createFrame(-2, 52, Gravity.CENTER));
+        count.setTranslationY(AndroidUtilities.dp(98));
+        return count;
     }
 
     public void stop() {
