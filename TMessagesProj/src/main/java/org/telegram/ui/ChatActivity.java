@@ -26085,6 +26085,9 @@ public class ChatActivity extends BaseFragment implements
                     }
                     if (messageObject != null && !messageObject.isBygramDeleted()) {
                         messageObject.messageOwner.bygramDeleted = true;
+                        if (messageId < 0 && messageObject.messageOwner.send_state == MessageObject.MESSAGE_SEND_STATE_SENDING) {
+                            messageObject.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SENT;
+                        }
                         messageObject.forceUpdate = true;
                         getMessagesStorage().updateMessageCustomParams(messageObject.getDialogId(), messageObject.messageOwner);
                         changed = true;

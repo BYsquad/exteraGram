@@ -44,7 +44,15 @@ final class BygramPetWardrobe extends BaseFragment {
     private float startX, startY, startSpan;
     private int firstPointer = -1, secondPointer = -1;
     private BygramPetOutfit.Placement startPlacement;
-    private final TextView[] tabs = new TextView[BygramPetOutfit.Category.values().length];
+    // Christmas costumes share the container slot and its placement on the server.
+    private record Tab(BygramPetOutfit.Category slot, int label) {
+        Tab(BygramPetOutfit.Category slot) {
+            this(slot, slot.label);
+        }
+    }
+
+    private final List<TextView> tabs = new ArrayList<>();
+    private boolean christmas;
     private final List<View> tiles = new ArrayList<>();
     private BygramPetOutfit.Category category = BygramPetOutfit.Category.FORM;
     private BygramFlamePet preview;
@@ -98,21 +106,25 @@ final class BygramPetWardrobe extends BaseFragment {
         LinearLayout strip = new LinearLayout(context);
         strip.setPadding(dp(8), dp(6), dp(8), dp(6));
         categories.addView(strip);
-        for (BygramPetOutfit.Category slot : List.of(
-                BygramPetOutfit.Category.FORM, BygramPetOutfit.Category.TOPS, BygramPetOutfit.Category.BOTTOMS, BygramPetOutfit.Category.HEADWEAR,
-                BygramPetOutfit.Category.HANDHELD, BygramPetOutfit.Category.FACEWEAR, BygramPetOutfit.Category.BUCKETS)) {
+        tabs.clear();
+        for (Tab entry : List.of(
+                new Tab(BygramPetOutfit.Category.FORM), new Tab(BygramPetOutfit.Category.BUCKETS, R.string.BygramPetChristmas),
+                new Tab(BygramPetOutfit.Category.TOPS), new Tab(BygramPetOutfit.Category.BOTTOMS), new Tab(BygramPetOutfit.Category.HEADWEAR),
+                new Tab(BygramPetOutfit.Category.HANDHELD), new Tab(BygramPetOutfit.Category.FACEWEAR), new Tab(BygramPetOutfit.Category.BUCKETS))) {
             TextView tab = new TextView(context);
-            tab.setText(getString(slot.label));
+            tab.setTag(entry);
+            tab.setText(getString(entry.label()));
             tab.setGravity(Gravity.CENTER);
             tab.setTextSize(14);
             tab.setPadding(dp(12), 0, dp(12), 0);
             tab.setOnClickListener(v -> {
-                if (category == slot || saving) return;
-                category = slot;
+                if (tab.isSelected() || saving) return;
+                category = entry.slot();
+                christmas = entry.label() == R.string.BygramPetChristmas;
                 showItems();
                 tab.requestRectangleOnScreen(new android.graphics.Rect(0, 0, tab.getWidth(), tab.getHeight()));
             });
-            tabs[slot.ordinal()] = tab;
+            tabs.add(tab);
             strip.addView(tab, LayoutHelper.createLinear(-2, 40, 2, 0, 2, 0));
         }
         layout.addView(categories, LayoutHelper.createLinear(-1, -2));
@@ -144,7 +156,7 @@ final class BygramPetWardrobe extends BaseFragment {
         options.add(null);
         boolean humanoidForm = isHumanoidForm();
         for (BygramPetOutfit.Item item : BygramPetOutfit.ITEMS) {
-            if (item.category() == category && (!humanoidForm || !item.roundClothing())) options.add(item);
+            if (item.category() == category && item.christmas() == christmas && (!humanoidForm || !item.roundClothing())) options.add(item);
         }
         Context context = grid.getContext();
         boolean forms = category == BygramPetOutfit.Category.FORM;
@@ -285,6 +297,7 @@ final class BygramPetWardrobe extends BaseFragment {
     private int visibleItemId() {
         int id = selected[category.ordinal()];
         BygramPetOutfit.Item item = BygramPetOutfit.find(category, id);
+        if (item != null && item.christmas() != christmas) return 0;
         return isHumanoidForm() && item != null && item.roundClothing() ? 0 : id;
     }
 
@@ -296,9 +309,9 @@ final class BygramPetWardrobe extends BaseFragment {
         int accent = getThemedColor(Theme.key_windowBackgroundWhiteBlueText);
         int text = getThemedColor(Theme.key_windowBackgroundWhiteBlackText);
         int highlight = ColorUtils.setAlphaComponent(accent, 35);
-        for (BygramPetOutfit.Category slot : BygramPetOutfit.Category.values()) {
-            TextView tab = tabs[slot.ordinal()];
-            boolean active = category == slot;
+        for (TextView tab : tabs) {
+            Tab entry = (Tab) tab.getTag();
+            boolean active = category == entry.slot() && christmas == (entry.label() == R.string.BygramPetChristmas);
             tab.setSelected(active);
             tab.setTextColor(active ? accent : text);
             tab.setBackground(Theme.createRoundRectDrawable(dp(20), active ? highlight : 0));

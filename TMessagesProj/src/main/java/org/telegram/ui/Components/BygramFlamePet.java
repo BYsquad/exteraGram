@@ -453,6 +453,10 @@ public final class BygramFlamePet extends FrameLayout {
                     case 109 -> .49f;
                     default -> item.scale();
                 };
+                if (item.christmas()) {
+                    y = humanoid != null ? humanoid.faceY()
+                            : (group ? GROUP_Y : PRIVATE_Y)[level - 1][BygramPetOutfit.Category.FACEWEAR.ordinal()];
+                }
                 float openingFit = group ? (level >= 4 ? 147 : 134) : 113;
                 width = openingFit / openingWidth;
                 width = Math.min(width, 390f * texture.getWidth() / texture.getHeight());

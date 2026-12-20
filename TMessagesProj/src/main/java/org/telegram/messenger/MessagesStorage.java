@@ -5909,12 +5909,13 @@ public class MessagesStorage extends BaseController {
             TLRPC.Message message = getMessageWithCustomParamsOnlyInternal(realMessageId, dialogId);
             MessageCustomParamsHelper.copyParams(saveFromMessage, message);
 
+            // An archived local upload must leave the retry queue in the same transaction.
+            String fields = message.bygramDeleted && realMessageId < 0
+                    ? "custom_params = ?, send_state = CASE WHEN send_state = 1 THEN 0 ELSE send_state END"
+                    : "custom_params = ?";
             for (int i = 0; i < 2; i++) {
-                if (i == 0) {
-                    state = database.executeFast("UPDATE messages_v2 SET custom_params = ? WHERE mid = ? AND uid = ?");
-                } else {
-                    state = database.executeFast("UPDATE messages_topics SET custom_params = ? WHERE mid = ? AND uid = ?");
-                }
+                String table = i == 0 ? "messages_v2" : "messages_topics";
+                state = database.executeFast("UPDATE " + table + " SET " + fields + " WHERE mid = ? AND uid = ?");
                 state.requery();
                 NativeByteBuffer nativeByteBuffer = MessageCustomParamsHelper.writeLocalParams(message);
                 if (nativeByteBuffer != null) {
@@ -6022,6 +6023,14 @@ public class MessagesStorage extends BaseController {
                 "saved INTEGER NOT NULL DEFAULT 0, pending INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, mid))").stepThis().dispose();
         database.executeFast("CREATE INDEX IF NOT EXISTS bygram_spy_pending ON bygram_spy_messages(uid, mid) WHERE pending = 1").stepThis().dispose();
         database.executeFast("CREATE INDEX IF NOT EXISTS bygram_spy_nonchannel ON bygram_spy_messages(mid) WHERE is_channel = 0").stepThis().dispose();
+        // Repair cancellations saved by older builds before getUnsentMessages runs.
+        String cancelled = "SELECT mid, uid FROM bygram_spy_messages WHERE saved = 1 AND mid < 0 AND send_state = 1";
+        if (database.executeInt("SELECT 1 FROM (" + cancelled + ") LIMIT 1") != null) {
+            for (String table : new String[]{"messages_v2", "messages_topics"}) {
+                database.executeFast("UPDATE " + table + " SET send_state = 0 WHERE send_state = 1 AND (mid, uid) IN (" + cancelled + ")").stepThis().dispose();
+            }
+            database.executeFast("UPDATE bygram_spy_messages SET send_state = 0 WHERE saved = 1 AND mid < 0 AND send_state = 1").stepThis().dispose();
+        }
         database.executeFast("CREATE TEMP TABLE IF NOT EXISTS bygram_spy_capture (enabled INTEGER)").stepThis().dispose();
         database.executeFast("CREATE TEMP TABLE IF NOT EXISTS bygram_spy_excluded (uid INTEGER PRIMARY KEY)").stepThis().dispose();
         String values = "NEW." + BYGRAM_SPY_COLUMNS.replace(", ", ", NEW.");

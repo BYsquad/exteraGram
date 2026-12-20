@@ -1672,6 +1672,7 @@
     <string name="BygramPetHumanoidForm">Humanoid</string>
     <string name="BygramPetTops">Tops</string>
     <string name="BygramPetBottoms">Bottoms</string>
+    <string name="BygramPetChristmas">Christmas</string>
     <string name="BygramPetBuckets">Buckets</string>
     <string name="BygramFlamePetOutfitChanged">Streak Pet outfit changed by %1$s.</string>
     <string name="BygramSystemNoticeTime">Show time in chat system notices</string>

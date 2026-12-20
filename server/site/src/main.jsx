@@ -17,6 +17,20 @@ import yearUrl from '../assets/bygram-year-73109.png';
 
 const pagePath = location.pathname.split('/').pop() || 'index.html';
 const activePage = pagePath === 'editions.html' ? 'features.html' : pagePath;
+const recentReleases = [
+  [20, [
+    'В гардеробе Серийчика откройте вкладку «Рождество» и выберите один из 12 костюмов. Костюм надевается вместо контейнера.',
+    'Отменённые загрузки остаются в архиве «Шпиона». При открытии чата BYgram больше не пытается отправить их снова.',
+  ]],
+  [19, [
+    'Огонёк быстрее обновляется после сообщений и реакций. В статистике видно, сколько сообщений вы отправили за 2026 год и за всё время.',
+    'При удалении сообщения можно выбрать «Удалить (не сохраняя)», чтобы не оставлять копию в архиве «Шпиона».',
+  ]],
+  [18, ['BYgram скачивает обновления прямо в приложении. Загрузку можно отменить. Перед установкой клиент проверяет файл и его подпись.']],
+  [17, ['Просмотренные реакции сохраняют свой статус после перезапуска приложения.']],
+  [16, ['Если пропущенную серию ещё можно восстановить, BYgram напомнит об этом в чате и в уведомлении Android.']],
+];
+
 const previewBuild = 73109;
 const previewRelease = 11;
 const previewLabel = `BYgram beta ${previewRelease} · сборка ${previewBuild}`;
@@ -91,7 +105,7 @@ function HomePage() {
       <div className="hero-copy">
         <p className="platform"><Smartphone aria-hidden="true" /> Неофициальный клиент Telegram для Android</p>
         <h1>BYgram для Android</h1>
-        <p className="lead">«Пламя» в личных чатах и группах, Серийчик с общим гардеробом, режим призрака и история правок. BYgram основан на exteraGram.</p>
+        <p className="lead">«Пламя» в личных чатах и группах, 12 рождественских костюмов Серийчика, режим призрака и история правок. BYgram основан на exteraGram.</p>
         <div className="actions">
           <a className="button" href="download.html"><ArrowDownToLine aria-hidden="true" /> Скачать BYgram Debug</a>
           <a className="button button--quiet" href="features.html#screenshots">Скриншоты</a>
@@ -101,7 +115,7 @@ function HomePage() {
       <figure className="hero-visual">
         <a className="device device--back" href="features.html#privacy"><img src={ghostUrl} width="1080" height="2400" alt="Режим призрака" /></a>
         <a className="device device--front" href="features.html#settings"><img src={settingsUrl} width="1080" height="2400" alt="Настройки BYgram" fetchPriority="high" /></a>
-        <figcaption>{previewLabel}</figcaption>
+        <figcaption>Скриншоты из {previewLabel}</figcaption>
       </figure>
     </section>
     <section className="section section--light">
@@ -178,7 +192,7 @@ const features = [
     ['Запароленные чаты', 'Задайте отдельный пароль от четырёх символов для нужного диалога. BYgram скроет содержимое его уведомлений.'],
   ] },
   { id: 'history', icon: History, title: 'Локальная история сообщений', items: [
-    ['«Шпион»', 'Сохраняйте удалённые и исчезающие сообщения и предыдущие версии правок, которые успел получить этот клиент.'],
+    ['«Шпион»', 'Сохраняйте удалённые и исчезающие сообщения и предыдущие версии правок, которые успел получить этот клиент. Чтобы удалить сообщение без копии в архиве, выберите «Удалить (не сохраняя)».'],
     ['Параметры хранения', 'Отдельно включайте сохранение собственных удалённых сообщений, дат прочтения, последнего замеченного онлайна и уведомления об удалениях. Локальные данные можно очистить в этом же разделе.'],
     ['Посты каналов', 'В сохранённом удалённом посте корзина видна рядом со счётчиком просмотров и временем отправки.'],
   ] },
@@ -186,7 +200,7 @@ const features = [
     ['Как считается серия', 'В личном чате учитываются сообщения обоих собеседников или сообщение с реакцией собеседника в тот же день. В группе достаточно сообщений двух разных участников. Огонёк загорается на второй день подряд и учитывает оба дня. Новый день начинается в 00:00 по Москве.'],
     ['Восстановление', 'Серию можно восстановить до конца дня потери по Москве. Для каждого чата доступно три восстановления за календарный месяц.'],
     ['Серийчик в группе', 'Администратор может включить Серийчика в настройках группы при активном огоньке. В группе имя и гардероб редактируют администраторы, в личном чате — оба собеседника.'],
-    ['Гардероб', 'Выберите головной убор, предмет в руках, аксессуар для лица и контейнер. Комплект можно примерить перед сохранением. Имя и наряд общие для чата. При смене наряда в истории появляется системная запись с именем автора.'],
+    ['Гардероб', 'Выберите головной убор, предмет в руках, аксессуар для лица и одежду. Во вкладке «Рождество» доступны 12 костюмов, которые надеваются вместо контейнера. Комплект можно примерить перед сохранением. Имя и наряд общие для чата. При смене наряда в истории появляется системная запись с именем автора.'],
   ] },
   { id: 'year', icon: Sparkles, title: 'Итоги 2026', items: [
     ['Личные итоги', 'Откройте «Итоги 2026» в своём профиле, чтобы посмотреть статистику за год, в том числе сообщения, медиа и самые активные переписки.'],
@@ -210,7 +224,7 @@ function FeaturesPage() {
   return <main id="content" className="container standard">
     <header className="page-heading">
       <h1>Возможности BYgram</h1>
-      <p className="lead">Пламя, Серийчик, итоги переписки и настройки приватности в {previewLabel}.</p>
+      <p className="lead">Пламя, Серийчик, итоги переписки и настройки приватности в BYgram для Android.</p>
     </header>
     <section id="screenshots" className="screenshots">
       <h2>Скриншоты приложения</h2>
@@ -239,6 +253,13 @@ function ChangelogPage() {
   const beta = usePublicData('beta.json', null);
   return <main id="content" className="container standard">
     <header className="page-heading"><h1>Что нового</h1></header>
+    {recentReleases.map(([version, notes]) => Number(beta?.bygram_release) >= version && (
+      <article className="news" key={version}>
+        <h2>BYgram Beta {version}</h2>
+        <ul>{notes.map(note => <li key={note}>{note}</li>)}</ul>
+        {Number(beta.bygram_release) === version && <a className="text-link" href="download.html#beta">Скачать тестовую сборку <ArrowRight aria-hidden="true" /></a>}
+      </article>
+    ))}
     {Number(beta?.bygram_release) >= 15 && <article className="news">
       <h2>BYgram Beta 15</h2>
       <ul>

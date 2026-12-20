@@ -1625,6 +1625,7 @@
     <string name="BygramPetHumanoidForm">Человекообразная</string>
     <string name="BygramPetTops">Верх</string>
     <string name="BygramPetBottoms">Низ</string>
+    <string name="BygramPetChristmas">Рождество</string>
     <string name="BygramPetBuckets">Контейнеры</string>
     <string name="BygramFlamePetOutfitChanged">Наряд Серийчика изменён. Автор — %1$s.</string>
     <string name="BygramSystemNoticeTime">Показывать время в системных уведомлениях чата</string>

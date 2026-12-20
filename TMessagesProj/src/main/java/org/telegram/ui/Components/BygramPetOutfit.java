@@ -67,6 +67,10 @@ final class BygramPetOutfit {
     record Item(int id, String name, String russianName, Category category, float x, float y, float scale, int slot) {
         private static final int BUCKET_WITH_FINAL_ART = 7;
 
+        boolean christmas() {
+            return category == Category.BUCKETS && slot == 8;
+        }
+
         boolean roundClothing() {
             return category.isClothing() && slot == 1;
         }
@@ -82,6 +86,7 @@ final class BygramPetOutfit {
         Bitmap load(Context context, String variant, boolean finalBucket) {
             boolean useFinalArt = finalBucket && category == Category.BUCKETS
                     && (id >= 107 && id <= 109 || slot == BUCKET_WITH_FINAL_ART && !"thumbnails".equals(variant));
+            if (christmas() && "widget".equals(variant)) variant = "panel";
             String folder = category.key + (useFinalArt ? "/appearance_5" : "");
             try (InputStream stream = context.getAssets().open(ROOT + folder + "/" + variant + "/" + name + ".png")) {
                 return BitmapFactory.decodeStream(stream);
